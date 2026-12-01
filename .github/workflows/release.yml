@@ -1,18 +1,20 @@
-name: Release Docker image
+name: Release
 
-# Push a tag like v1.0.0 to publish ghcr.io/<owner>/<repo>:1.0.0 and :latest
-# for both normal servers (amd64) and ARM servers / Raspberry Pi (arm64).
+# Push a tag like v1.0.0 to:
+#  1. publish the Docker image ghcr.io/<owner>/<repo>:1.0.0 and :latest
+#     for normal servers (amd64) and ARM servers / Raspberry Pi (arm64)
+#  2. create the GitHub release, with notes taken from CHANGELOG.md
 on:
   push:
     tags: ['v*']
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   packages: write
 
 jobs:
-  image:
+  release:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -22,17 +24,43 @@ jobs:
           docker buildx create --use --name multi
       - name: Log in to GitHub Container Registry
         run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-      - name: Build and push
+      - name: Build and push the Docker image
         env:
           REF_NAME: ${{ github.ref_name }}
           REF_TYPE: ${{ github.ref_type }}
         run: |
           IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}"
+          SOURCE="https://github.com/${GITHUB_REPOSITORY}"
+          DESCRIPTION="Sahaya CRM: one open-source CRM, tailored to every kind of business"
           TAGS="-t ${IMAGE}:sha-${GITHUB_SHA::7}"
           if [ "$REF_TYPE" = "tag" ]; then
             TAGS="$TAGS -t ${IMAGE}:${REF_NAME#v} -t ${IMAGE}:latest"
           fi
           docker buildx build --platform linux/amd64,linux/arm64 \
-            --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
+            --label "org.opencontainers.image.source=${SOURCE}" \
             --label "org.opencontainers.image.licenses=MIT" \
+            --label "org.opencontainers.image.description=${DESCRIPTION}" \
+            --annotation "index:org.opencontainers.image.source=${SOURCE}" \
+            --annotation "index:org.opencontainers.image.licenses=MIT" \
+            --annotation "index:org.opencontainers.image.description=${DESCRIPTION}" \
             $TAGS --push .
+      - name: Create the GitHub release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          VERSION="${TAG#v}"
+          # The part of CHANGELOG.md under "## <version>", up to the next "## " heading.
+          awk -v v="$VERSION" 'index($0, "## " v " ") == 1 || $0 == "## " v {f=1; next} /^## / && f {exit} f' CHANGELOG.md > notes.md
+          {
+            echo ""
+            echo "## Run it with Docker"
+            echo ""
+            echo '```bash'
+            echo "docker run -d --name sahaya-crm -p 3000:3000 -v sahaya-data:/data ghcr.io/${GITHUB_REPOSITORY,,}:${VERSION}"
+            echo '```'
+            echo ""
+            echo "Then open http://localhost:3000. Or clone the repo and run \`docker compose up -d\`."
+          } >> notes.md
+          gh release create "$TAG" --title "Sahaya CRM ${VERSION}" --notes-file notes.md --verify-tag
