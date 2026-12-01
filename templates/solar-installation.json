@@ -1,0 +1,185 @@
+{
+  "id": "solar-installation",
+  "name": "Solar Rooftop Installation",
+  "description": "Take solar leads from site survey to quotation, subsidy paperwork and installation. Get yearly maintenance reminders.",
+  "category": "Energy",
+  "icon": "☀️",
+  "version": 1,
+  "currency": "INR",
+  "objects": [
+    {
+      "key": "leads",
+      "label": "Lead",
+      "pluralLabel": "Leads",
+      "icon": "👤",
+      "primaryField": "name",
+      "fields": [
+        { "key": "name", "label": "Name", "type": "text", "required": true },
+        { "key": "phone", "label": "Phone", "type": "phone", "required": true },
+        { "key": "email", "label": "Email", "type": "email" },
+        { "key": "customer_type", "label": "Customer type", "type": "select", "options": ["Home", "Apartment society", "Shop or office", "Factory", "School or hospital", "Farm"] },
+        { "key": "address", "label": "Address", "type": "text" },
+        { "key": "monthly_bill", "label": "Monthly electricity bill", "type": "currency" },
+        { "key": "required_kw", "label": "System size needed (kW)", "type": "number" },
+        { "key": "roof_type", "label": "Roof type", "type": "select", "options": ["RCC", "Tin shed", "Tile", "Ground mounted"] },
+        { "key": "source", "label": "Source", "type": "select", "options": ["Website", "Referral", "Facebook", "Newspaper ad", "Society meeting", "Dealer", "Other"] },
+        { "key": "quote_amount", "label": "Quotation amount", "type": "currency" },
+        { "key": "wants_subsidy", "label": "Wants government subsidy", "type": "checkbox" },
+        { "key": "next_follow_up", "label": "Next follow-up", "type": "date" },
+        { "key": "stage", "label": "Stage", "type": "stage" },
+        { "key": "notes", "label": "Notes", "type": "textarea" }
+      ],
+      "pipeline": {
+        "stages": [
+          { "key": "new", "label": "New lead", "color": "blue" },
+          { "key": "site_survey", "label": "Site survey", "color": "teal" },
+          { "key": "quotation", "label": "Quotation sent", "color": "purple" },
+          { "key": "subsidy_paperwork", "label": "Subsidy paperwork", "color": "orange" },
+          { "key": "installed", "label": "Installed", "color": "green", "type": "won" },
+          { "key": "lost", "label": "Lost", "color": "red", "type": "lost" }
+        ]
+      },
+      "listColumns": ["name", "phone", "customer_type", "required_kw", "monthly_bill", "quote_amount", "next_follow_up", "stage"],
+      "cardFields": ["required_kw", "quote_amount"],
+      "defaultView": "kanban"
+    },
+    {
+      "key": "site_surveys",
+      "label": "Site survey",
+      "pluralLabel": "Site surveys",
+      "icon": "📐",
+      "primaryField": "lead",
+      "fields": [
+        { "key": "lead", "label": "Lead", "type": "relation", "object": "leads", "required": true },
+        { "key": "survey_date", "label": "Survey date", "type": "date", "required": true },
+        { "key": "surveyor", "label": "Surveyor", "type": "text" },
+        { "key": "shadow_free_area", "label": "Shadow-free area (sq ft)", "type": "number" },
+        { "key": "recommended_kw", "label": "Recommended size (kW)", "type": "number" },
+        { "key": "status", "label": "Status", "type": "select", "options": ["Scheduled", "Done", "Rescheduled", "Cancelled"], "default": "Scheduled" },
+        { "key": "findings", "label": "Findings", "type": "textarea" }
+      ],
+      "listColumns": ["lead", "survey_date", "surveyor", "recommended_kw", "status"]
+    },
+    {
+      "key": "installations",
+      "label": "Installation",
+      "pluralLabel": "Installations",
+      "icon": "🔧",
+      "primaryField": "title",
+      "fields": [
+        { "key": "title", "label": "Installation name", "type": "text", "required": true },
+        { "key": "lead", "label": "Customer (lead)", "type": "relation", "object": "leads", "required": true },
+        { "key": "system_kw", "label": "System size (kW)", "type": "number" },
+        { "key": "panel_brand", "label": "Panel brand", "type": "text" },
+        { "key": "inverter_brand", "label": "Inverter brand", "type": "text" },
+        { "key": "project_cost", "label": "Project cost", "type": "currency" },
+        { "key": "subsidy_amount", "label": "Subsidy expected", "type": "currency" },
+        { "key": "install_date", "label": "Installation date", "type": "date" },
+        { "key": "commissioning_date", "label": "Commissioning date", "type": "date" },
+        { "key": "next_service_date", "label": "Next maintenance date", "type": "date" },
+        { "key": "status", "label": "Status", "type": "select", "options": ["Scheduled", "In progress", "Commissioned", "Net meter pending"], "default": "Scheduled" },
+        { "key": "warranty_notes", "label": "Warranty details", "type": "textarea" }
+      ],
+      "listColumns": ["title", "lead", "system_kw", "project_cost", "install_date", "next_service_date", "status"]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "lead-first-call",
+      "name": "Call every new lead within 1 hour",
+      "trigger": { "type": "record.created", "object": "leads" },
+      "actions": [
+        { "type": "create_task", "title": "Call {{name}} ({{phone}}) about rooftop solar", "description": "{{customer_type}}. Monthly bill: {{monthly_bill}}. Ask for a recent electricity bill photo.", "dueIn": "1h", "assignTo": "owner" },
+        { "type": "update_field", "field": "next_follow_up", "value": "{{today+2}}" }
+      ]
+    },
+    {
+      "id": "lead-survey",
+      "name": "Book the site survey",
+      "trigger": { "type": "stage.changed", "object": "leads", "to": "site_survey" },
+      "actions": [
+        { "type": "create_task", "title": "Fix site survey date with {{name}} and add it in Site surveys", "dueIn": "1d", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "lead-quotation",
+      "name": "Follow up after quotation",
+      "trigger": { "type": "stage.changed", "object": "leads", "to": "quotation" },
+      "actions": [
+        { "type": "update_field", "field": "next_follow_up", "value": "{{today+3}}" },
+        { "type": "create_task", "title": "Explain savings and payback to {{name}} for quote {{quote_amount}}", "dueIn": "3d", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "lead-subsidy",
+      "name": "Start subsidy paperwork",
+      "trigger": { "type": "stage.changed", "object": "leads", "to": "subsidy_paperwork" },
+      "actions": [
+        { "type": "create_task", "title": "Collect Aadhaar, electricity bill and bank details from {{name}} for the subsidy application", "dueIn": "2d", "assignTo": "owner" },
+        { "type": "create_task", "title": "Apply on the national rooftop solar portal for {{name}}", "dueIn": "5d", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "lead-installed",
+      "name": "After installation",
+      "trigger": { "type": "stage.changed", "object": "leads", "to": "installed" },
+      "actions": [
+        { "type": "create_task", "title": "Apply for net metering and hand over warranty papers to {{name}}", "dueIn": "3d", "assignTo": "owner" },
+        { "type": "create_task", "title": "Ask {{name}} for a referral and review", "dueIn": "2w", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "lead-follow-up-due",
+      "name": "Follow-up reminder on the day",
+      "trigger": { "type": "date.reached", "object": "leads", "field": "next_follow_up", "offsetDays": 0 },
+      "conditions": [{ "field": "stage", "op": "not_in", "value": ["installed", "lost"] }],
+      "actions": [
+        { "type": "create_task", "title": "Follow up with {{name}} today", "dueIn": "4h", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "survey-reminder",
+      "name": "Remind the surveyor one day before the visit",
+      "trigger": { "type": "date.reached", "object": "site_surveys", "field": "survey_date", "offsetDays": -1 },
+      "conditions": [{ "field": "status", "op": "eq", "value": "Scheduled" }],
+      "actions": [
+        { "type": "create_task", "title": "Confirm tomorrow's site survey with {{lead}}", "dueIn": "3h", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "yearly-maintenance",
+      "name": "Yearly maintenance reminder",
+      "trigger": { "type": "date.reached", "object": "installations", "field": "commissioning_date", "offsetDays": 0, "yearly": true },
+      "actions": [
+        { "type": "create_task", "title": "Call {{lead}} to book the yearly panel cleaning and service for {{title}}", "dueIn": "1d", "assignTo": "owner" }
+      ]
+    }
+  ],
+  "dashboard": [
+    { "type": "count", "label": "Open leads", "object": "leads", "filter": [{ "field": "stage", "op": "not_in", "value": ["installed", "lost"] }] },
+    { "type": "sum", "label": "Quotations in progress", "object": "leads", "field": "quote_amount", "filter": [{ "field": "stage", "op": "in", "value": ["quotation", "subsidy_paperwork"] }] },
+    { "type": "sum", "label": "Total kW installed", "object": "installations", "field": "system_kw", "filter": [{ "field": "status", "op": "in", "value": ["Commissioned", "Net meter pending"] }] },
+    { "type": "count", "label": "Upcoming site surveys", "object": "site_surveys", "filter": [{ "field": "status", "op": "eq", "value": "Scheduled" }] },
+    { "type": "by_stage", "label": "Leads by stage", "object": "leads", "field": "quote_amount" },
+    { "type": "group", "label": "Leads by customer type", "object": "leads", "field": "customer_type" }
+  ],
+  "sampleData": {
+    "leads": [
+      { "_ref": "l1", "name": "Bhaskar Naidu", "phone": "+91 98490 12012", "email": "bhaskar@example.com", "customer_type": "Home", "address": "Kukatpally, Hyderabad", "monthly_bill": 6500, "required_kw": 5, "roof_type": "RCC", "source": "Facebook", "wants_subsidy": true, "stage": "site_survey", "next_follow_up": "2026-12-02" },
+      { "_ref": "l2", "name": "Lakeview Apartments Society", "phone": "+91 98860 23023", "customer_type": "Apartment society", "address": "Whitefield, Bengaluru", "monthly_bill": 85000, "required_kw": 50, "roof_type": "RCC", "source": "Society meeting", "quote_amount": 2400000, "stage": "quotation", "next_follow_up": "2026-12-03" },
+      { "_ref": "l3", "name": "Mohan Lal Gupta", "phone": "+91 98290 34034", "customer_type": "Shop or office", "address": "Malviya Nagar, Jaipur", "monthly_bill": 18000, "required_kw": 10, "roof_type": "Tin shed", "source": "Referral", "quote_amount": 520000, "wants_subsidy": false, "stage": "subsidy_paperwork" },
+      { "_ref": "l4", "name": "Sunita Deshmukh", "phone": "+91 98220 45045", "customer_type": "Home", "address": "Kothrud, Pune", "monthly_bill": 4200, "required_kw": 3, "roof_type": "RCC", "source": "Website", "wants_subsidy": true, "quote_amount": 195000, "stage": "installed" },
+      { "name": "Patel Plastics", "phone": "+91 98250 56056", "customer_type": "Factory", "address": "Vatva GIDC, Ahmedabad", "monthly_bill": 240000, "required_kw": 150, "roof_type": "Tin shed", "source": "Dealer", "stage": "new" }
+    ],
+    "site_surveys": [
+      { "lead": "@l1", "survey_date": "2026-12-04", "surveyor": "Venkat", "status": "Scheduled" },
+      { "lead": "@l2", "survey_date": "2026-11-18", "surveyor": "Nikhil", "shadow_free_area": 5200, "recommended_kw": 50, "status": "Done", "findings": "Large shadow-free terrace. Structure is strong enough." },
+      { "lead": "@l3", "survey_date": "2026-11-10", "surveyor": "Aman", "shadow_free_area": 1100, "recommended_kw": 10, "status": "Done", "findings": "Tin shed needs extra mounting structure." }
+    ],
+    "installations": [
+      { "title": "Deshmukh 3 kW rooftop", "lead": "@l4", "system_kw": 3, "panel_brand": "Waaree", "inverter_brand": "Growatt", "project_cost": 195000, "subsidy_amount": 78000, "install_date": "2026-11-20", "commissioning_date": "2026-11-25", "next_service_date": "2027-11-25", "status": "Net meter pending" },
+      { "title": "Rao Residence 5 kW rooftop", "lead": "@l1", "system_kw": 5, "panel_brand": "Adani Solar", "inverter_brand": "Sungrow", "project_cost": 310000, "subsidy_amount": 78000, "install_date": "2025-12-05", "commissioning_date": "2025-12-10", "next_service_date": "2026-12-10", "status": "Commissioned" },
+      { "title": "Sai Medicals 8 kW rooftop", "lead": "@l3", "system_kw": 8, "panel_brand": "Vikram Solar", "inverter_brand": "Solis", "project_cost": 430000, "install_date": "2026-12-12", "status": "Scheduled" }
+    ]
+  }
+}

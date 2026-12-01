@@ -1,0 +1,46 @@
+{
+  "name": "sahaya-crm",
+  "version": "1.0.0",
+  "description": "Open-source CRM for every kind of small business. One engine, many industry templates, fully customizable.",
+  "license": "MIT",
+  "homepage": "https://github.com/DeploymentPlatform/FREECRM#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DeploymentPlatform/FREECRM.git"
+  },
+  "bugs": {
+    "url": "https://github.com/DeploymentPlatform/FREECRM/issues"
+  },
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.js",
+    "build": "node node_modules/vite/bin/vite.js build",
+    "start": "node --no-warnings=ExperimentalWarning server/index.js",
+    "validate-templates": "node --no-warnings=ExperimentalWarning scripts/validate-templates.js",
+    "test": "node --no-warnings=ExperimentalWarning --test server/tests/*.test.js",
+    "roadmap": "node scripts/build-roadmap.js"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "nodemailer": "^7.0.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.0.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "vite": "^8.0.0"
+  },
+  "keywords": [
+    "crm",
+    "open-source",
+    "small-business",
+    "self-hosted",
+    "sqlite",
+    "templates",
+    "india"
+  ]
+}

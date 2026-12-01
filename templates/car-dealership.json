@@ -1,0 +1,710 @@
+{
+  "id": "car-dealership",
+  "name": "Car Dealership",
+  "description": "Track sales leads, test drives, stock and deliveries. Remind customers about free services and insurance renewals.",
+  "category": "Automotive",
+  "icon": "🚗",
+  "version": 1,
+  "currency": "INR",
+  "objects": [
+    {
+      "key": "vehicles",
+      "label": "Vehicle",
+      "pluralLabel": "Vehicles in stock",
+      "icon": "🚙",
+      "primaryField": "title",
+      "fields": [
+        {
+          "key": "title",
+          "label": "Vehicle name",
+          "type": "text",
+          "required": true
+        },
+        {
+          "key": "make",
+          "label": "Make",
+          "type": "text"
+        },
+        {
+          "key": "model",
+          "label": "Model",
+          "type": "text"
+        },
+        {
+          "key": "variant",
+          "label": "Variant",
+          "type": "text"
+        },
+        {
+          "key": "body_type",
+          "label": "Body type",
+          "type": "select",
+          "options": [
+            "Hatchback",
+            "Sedan",
+            "SUV",
+            "MUV",
+            "Electric",
+            "Pickup"
+          ]
+        },
+        {
+          "key": "fuel",
+          "label": "Fuel",
+          "type": "select",
+          "options": [
+            "Petrol",
+            "Diesel",
+            "CNG",
+            "Electric",
+            "Hybrid"
+          ]
+        },
+        {
+          "key": "colour",
+          "label": "Colour",
+          "type": "text"
+        },
+        {
+          "key": "price",
+          "label": "On-road price",
+          "type": "currency"
+        },
+        {
+          "key": "stock_status",
+          "label": "Stock status",
+          "type": "select",
+          "options": [
+            "In stock",
+            "Reserved",
+            "Sold",
+            "In transit"
+          ],
+          "default": "In stock"
+        },
+        {
+          "key": "chassis_no",
+          "label": "Chassis number",
+          "type": "text"
+        }
+      ],
+      "listColumns": [
+        "title",
+        "body_type",
+        "fuel",
+        "colour",
+        "price",
+        "stock_status"
+      ]
+    },
+    {
+      "key": "leads",
+      "label": "Sales lead",
+      "pluralLabel": "Sales leads",
+      "icon": "👤",
+      "primaryField": "name",
+      "fields": [
+        {
+          "key": "name",
+          "label": "Name",
+          "type": "text",
+          "required": true
+        },
+        {
+          "key": "phone",
+          "label": "Phone",
+          "type": "phone",
+          "required": true
+        },
+        {
+          "key": "email",
+          "label": "Email",
+          "type": "email"
+        },
+        {
+          "key": "interested_vehicle",
+          "label": "Interested vehicle",
+          "type": "relation",
+          "object": "vehicles"
+        },
+        {
+          "key": "purchase_type",
+          "label": "Purchase type",
+          "type": "select",
+          "options": [
+            "New car",
+            "Used car",
+            "Exchange"
+          ]
+        },
+        {
+          "key": "payment_mode",
+          "label": "Payment mode",
+          "type": "select",
+          "options": [
+            "Cash",
+            "Loan",
+            "Not decided"
+          ]
+        },
+        {
+          "key": "budget",
+          "label": "Budget",
+          "type": "currency"
+        },
+        {
+          "key": "has_old_car",
+          "label": "Has old car to exchange",
+          "type": "checkbox"
+        },
+        {
+          "key": "source",
+          "label": "Source",
+          "type": "select",
+          "options": [
+            "Walk-in",
+            "Website",
+            "Facebook",
+            "Instagram",
+            "Referral",
+            "Showroom call",
+            "Other"
+          ]
+        },
+        {
+          "key": "delivery_date",
+          "label": "Delivery date",
+          "type": "date"
+        },
+        {
+          "key": "next_follow_up",
+          "label": "Next follow-up",
+          "type": "date"
+        },
+        {
+          "key": "stage",
+          "label": "Stage",
+          "type": "stage"
+        },
+        {
+          "key": "notes",
+          "label": "Notes",
+          "type": "textarea"
+        }
+      ],
+      "pipeline": {
+        "stages": [
+          {
+            "key": "new",
+            "label": "New lead",
+            "color": "blue"
+          },
+          {
+            "key": "contacted",
+            "label": "Contacted",
+            "color": "teal"
+          },
+          {
+            "key": "test_drive",
+            "label": "Test drive",
+            "color": "purple"
+          },
+          {
+            "key": "negotiation",
+            "label": "Negotiation",
+            "color": "orange"
+          },
+          {
+            "key": "booking",
+            "label": "Booking done",
+            "color": "yellow"
+          },
+          {
+            "key": "delivered",
+            "label": "Delivered",
+            "color": "green",
+            "type": "won"
+          },
+          {
+            "key": "lost",
+            "label": "Lost",
+            "color": "red",
+            "type": "lost"
+          }
+        ]
+      },
+      "listColumns": [
+        "name",
+        "phone",
+        "interested_vehicle",
+        "budget",
+        "payment_mode",
+        "next_follow_up",
+        "stage"
+      ],
+      "cardFields": [
+        "interested_vehicle",
+        "budget"
+      ],
+      "defaultView": "kanban"
+    },
+    {
+      "key": "test_drives",
+      "label": "Test drive",
+      "pluralLabel": "Test drives",
+      "icon": "🛞",
+      "primaryField": "lead",
+      "fields": [
+        {
+          "key": "lead",
+          "label": "Lead",
+          "type": "relation",
+          "object": "leads",
+          "required": true
+        },
+        {
+          "key": "vehicle",
+          "label": "Vehicle",
+          "type": "relation",
+          "object": "vehicles"
+        },
+        {
+          "key": "drive_date",
+          "label": "Test drive date",
+          "type": "date",
+          "required": true
+        },
+        {
+          "key": "status",
+          "label": "Status",
+          "type": "select",
+          "options": [
+            "Scheduled",
+            "Done",
+            "Cancelled",
+            "No-show"
+          ],
+          "default": "Scheduled"
+        },
+        {
+          "key": "feedback",
+          "label": "Customer feedback",
+          "type": "textarea"
+        }
+      ],
+      "listColumns": [
+        "lead",
+        "vehicle",
+        "drive_date",
+        "status"
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "lead-first-call",
+      "name": "Call every new lead within 30 minutes",
+      "trigger": {
+        "type": "record.created",
+        "object": "leads"
+      },
+      "actions": [
+        {
+          "type": "create_task",
+          "title": "Call {{name}} ({{phone}}) - {{purchase_type}}",
+          "description": "Source: {{source}}. Budget: {{budget}}. Payment: {{payment_mode}}.",
+          "dueIn": "30m",
+          "assignTo": "owner"
+        },
+        {
+          "type": "update_field",
+          "field": "next_follow_up",
+          "value": "{{today+2}}"
+        }
+      ]
+    },
+    {
+      "id": "lead-test-drive",
+      "name": "Book the test drive",
+      "trigger": {
+        "type": "stage.changed",
+        "object": "leads",
+        "to": "test_drive"
+      },
+      "actions": [
+        {
+          "type": "create_task",
+          "title": "Fix test drive date and time with {{name}}",
+          "dueIn": "1d",
+          "assignTo": "owner"
+        }
+      ]
+    },
+    {
+      "id": "lead-booking",
+      "name": "Booking paperwork",
+      "trigger": {
+        "type": "stage.changed",
+        "object": "leads",
+        "to": "booking"
+      },
+      "actions": [
+        {
+          "type": "create_task",
+          "title": "Collect booking amount, KYC and loan documents from {{name}}",
+          "dueIn": "1d",
+          "assignTo": "owner"
+        },
+        {
+          "type": "create_task",
+          "title": "Confirm vehicle allotment and delivery date for {{name}}",
+          "dueIn": "3d",
+          "assignTo": "owner"
+        }
+      ]
+    },
+    {
+      "id": "lead-delivered",
+      "name": "After delivery: thank you and service plan",
+      "trigger": {
+        "type": "stage.changed",
+        "object": "leads",
+        "to": "delivered"
+      },
+      "actions": [
+        {
+          "type": "update_field",
+          "field": "delivery_date",
+          "value": "{{today}}"
+        },
+        {
+          "type": "create_task",
+          "title": "Call {{name}} to thank and ask for a Google review",
+          "dueIn": "2d",
+          "assignTo": "owner"
+        },
+        {
+          "type": "add_note",
+          "text": "Delivered on {{today}}. First free service due in 30 days."
+        }
+      ]
+    },
+    {
+      "id": "lead-follow-up-due",
+      "name": "Follow-up reminder on the day",
+      "trigger": {
+        "type": "date.reached",
+        "object": "leads",
+        "field": "next_follow_up",
+        "offsetDays": 0
+      },
+      "conditions": [
+        {
+          "field": "stage",
+          "op": "not_in",
+          "value": [
+            "delivered",
+            "lost"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "type": "create_task",
+          "title": "Follow up with {{name}} today",
+          "dueIn": "4h",
+          "assignTo": "owner"
+        }
+      ]
+    },
+    {
+      "id": "test-drive-reminder",
+      "name": "Remind the customer one day before the test drive",
+      "trigger": {
+        "type": "date.reached",
+        "object": "test_drives",
+        "field": "drive_date",
+        "offsetDays": -1
+      },
+      "conditions": [
+        {
+          "field": "status",
+          "op": "eq",
+          "value": "Scheduled"
+        }
+      ],
+      "actions": [
+        {
+          "type": "create_task",
+          "title": "Confirm tomorrow's test drive with {{lead}} and keep {{vehicle}} ready",
+          "dueIn": "3h",
+          "assignTo": "owner"
+        }
+      ]
+    },
+    {
+      "id": "first-service",
+      "name": "First free service reminder after delivery",
+      "trigger": {
+        "type": "date.reached",
+        "object": "leads",
+        "field": "delivery_date",
+        "offsetDays": 30
+      },
+      "conditions": [
+        {
+          "field": "stage",
+          "op": "eq",
+          "value": "delivered"
+        }
+      ],
+      "actions": [
+        {
+          "type": "create_task",
+          "title": "Call {{name}} to book the first free service",
+          "dueIn": "1d",
+          "assignTo": "owner"
+        }
+      ]
+    },
+    {
+      "id": "yearly-service",
+      "name": "Yearly service and insurance renewal reminder",
+      "trigger": {
+        "type": "date.reached",
+        "object": "leads",
+        "field": "delivery_date",
+        "offsetDays": -15,
+        "yearly": true
+      },
+      "conditions": [
+        {
+          "field": "stage",
+          "op": "eq",
+          "value": "delivered"
+        }
+      ],
+      "actions": [
+        {
+          "type": "create_task",
+          "title": "Remind {{name}} about yearly service and insurance renewal",
+          "dueIn": "1d",
+          "assignTo": "owner"
+        }
+      ]
+    }
+  ],
+  "dashboard": [
+    {
+      "type": "count",
+      "label": "Open leads",
+      "object": "leads",
+      "filter": [
+        {
+          "field": "stage",
+          "op": "not_in",
+          "value": [
+            "delivered",
+            "lost"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "sum",
+      "label": "Open lead budget",
+      "object": "leads",
+      "field": "budget",
+      "filter": [
+        {
+          "field": "stage",
+          "op": "not_in",
+          "value": [
+            "delivered",
+            "lost"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "count",
+      "label": "Cars in stock",
+      "object": "vehicles",
+      "filter": [
+        {
+          "field": "stock_status",
+          "op": "eq",
+          "value": "In stock"
+        }
+      ]
+    },
+    {
+      "type": "count",
+      "label": "Upcoming test drives",
+      "object": "test_drives",
+      "filter": [
+        {
+          "field": "status",
+          "op": "eq",
+          "value": "Scheduled"
+        }
+      ]
+    },
+    {
+      "type": "by_stage",
+      "label": "Leads by stage",
+      "object": "leads",
+      "field": "budget"
+    },
+    {
+      "type": "group",
+      "label": "Leads by source",
+      "object": "leads",
+      "field": "source"
+    }
+  ],
+  "sampleData": {
+    "vehicles": [
+      {
+        "_ref": "v1",
+        "title": "Hyundai Creta SX",
+        "make": "Hyundai",
+        "model": "Creta",
+        "variant": "SX Diesel",
+        "body_type": "SUV",
+        "fuel": "Diesel",
+        "colour": "Polar White",
+        "price": 1950000,
+        "stock_status": "In stock"
+      },
+      {
+        "_ref": "v2",
+        "title": "Maruti Swift VXi",
+        "make": "Maruti Suzuki",
+        "model": "Swift",
+        "variant": "VXi",
+        "body_type": "Hatchback",
+        "fuel": "Petrol",
+        "colour": "Pearl Red",
+        "price": 780000,
+        "stock_status": "In stock"
+      },
+      {
+        "_ref": "v3",
+        "title": "Tata Nexon EV Empowered",
+        "make": "Tata",
+        "model": "Nexon EV",
+        "variant": "Empowered",
+        "body_type": "Electric",
+        "fuel": "Electric",
+        "colour": "Teal Blue",
+        "price": 1790000,
+        "stock_status": "Reserved"
+      },
+      {
+        "_ref": "v4",
+        "title": "Mahindra XUV700 AX7",
+        "make": "Mahindra",
+        "model": "XUV700",
+        "variant": "AX7",
+        "body_type": "SUV",
+        "fuel": "Diesel",
+        "colour": "Midnight Black",
+        "price": 2450000,
+        "stock_status": "In transit"
+      }
+    ],
+    "leads": [
+      {
+        "_ref": "l1",
+        "name": "Naveen Kumar",
+        "phone": "+91 98860 11223",
+        "interested_vehicle": "@v1",
+        "purchase_type": "New car",
+        "payment_mode": "Loan",
+        "budget": 2000000,
+        "source": "Website",
+        "stage": "test_drive",
+        "next_follow_up": "2026-12-02"
+      },
+      {
+        "_ref": "l2",
+        "name": "Shweta Pillai",
+        "phone": "+91 98450 22334",
+        "email": "shweta@example.com",
+        "interested_vehicle": "@v2",
+        "purchase_type": "Exchange",
+        "payment_mode": "Cash",
+        "budget": 800000,
+        "has_old_car": true,
+        "source": "Walk-in",
+        "stage": "negotiation",
+        "next_follow_up": "2026-11-30"
+      },
+      {
+        "_ref": "l3",
+        "name": "Imran Sheikh",
+        "phone": "+91 98200 33445",
+        "interested_vehicle": "@v3",
+        "purchase_type": "New car",
+        "payment_mode": "Loan",
+        "budget": 1800000,
+        "source": "Instagram",
+        "stage": "booking",
+        "delivery_date": "2026-12-10"
+      },
+      {
+        "name": "Prakash Hegde",
+        "phone": "+91 99000 44556",
+        "interested_vehicle": "@v4",
+        "purchase_type": "New car",
+        "payment_mode": "Not decided",
+        "budget": 2500000,
+        "source": "Referral",
+        "stage": "new"
+      },
+      {
+        "name": "Anjali Deshmukh",
+        "phone": "+91 98220 55667",
+        "interested_vehicle": "@v2",
+        "purchase_type": "New car",
+        "payment_mode": "Cash",
+        "budget": 780000,
+        "source": "Showroom call",
+        "stage": "delivered",
+        "delivery_date": "2026-11-02"
+      },
+      {
+        "name": "Girish Naik",
+        "phone": "+91 98230 66778",
+        "purchase_type": "Used car",
+        "payment_mode": "Cash",
+        "budget": 450000,
+        "source": "Facebook",
+        "stage": "lost"
+      }
+    ],
+    "test_drives": [
+      {
+        "lead": "@l1",
+        "vehicle": "@v1",
+        "drive_date": "2026-12-03",
+        "status": "Scheduled"
+      },
+      {
+        "lead": "@l2",
+        "vehicle": "@v2",
+        "drive_date": "2026-11-27",
+        "status": "Done",
+        "feedback": "Liked the mileage, wants a better exchange value."
+      },
+      {
+        "lead": "@l3",
+        "vehicle": "@v3",
+        "drive_date": "2026-11-22",
+        "status": "Done",
+        "feedback": "Very happy with the range and features."
+      }
+    ]
+  }
+}

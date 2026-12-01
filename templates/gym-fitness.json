@@ -1,0 +1,183 @@
+{
+  "id": "gym-fitness",
+  "name": "Gym / Fitness Studio",
+  "description": "Convert leads into members, track memberships and get renewal reminders before they expire. Wish members on their birthday.",
+  "category": "Fitness & Wellness",
+  "icon": "🏋️",
+  "version": 1,
+  "currency": "INR",
+  "objects": [
+    {
+      "key": "leads",
+      "label": "Lead",
+      "pluralLabel": "Leads",
+      "icon": "👤",
+      "primaryField": "name",
+      "fields": [
+        { "key": "name", "label": "Name", "type": "text", "required": true },
+        { "key": "phone", "label": "Phone", "type": "phone", "required": true },
+        { "key": "email", "label": "Email", "type": "email" },
+        { "key": "goal", "label": "Fitness goal", "type": "select", "options": ["Weight loss", "Muscle gain", "General fitness", "Strength training", "Yoga", "Zumba / dance", "Rehab / recovery"] },
+        { "key": "interested_plan", "label": "Interested plan", "type": "select", "options": ["Monthly", "Quarterly", "Half-yearly", "Yearly", "Personal training"] },
+        { "key": "source", "label": "Source", "type": "select", "options": ["Walk-in", "Referral", "Instagram", "Facebook", "Google", "Pamphlet", "Corporate tie-up", "Other"] },
+        { "key": "trial_date", "label": "Trial date", "type": "date" },
+        { "key": "trainer", "label": "Trainer", "type": "user" },
+        { "key": "next_follow_up", "label": "Next follow-up", "type": "date" },
+        { "key": "date_of_birth", "label": "Date of birth", "type": "date" },
+        { "key": "stage", "label": "Stage", "type": "stage" },
+        { "key": "notes", "label": "Notes", "type": "textarea" }
+      ],
+      "pipeline": {
+        "stages": [
+          { "key": "new", "label": "New lead", "color": "blue" },
+          { "key": "contacted", "label": "Contacted", "color": "teal" },
+          { "key": "trial_booked", "label": "Trial booked", "color": "purple" },
+          { "key": "trial_done", "label": "Trial done", "color": "orange" },
+          { "key": "member", "label": "Joined as member", "color": "green", "type": "won" },
+          { "key": "lost", "label": "Not joining", "color": "red", "type": "lost" }
+        ]
+      },
+      "listColumns": ["name", "phone", "goal", "interested_plan", "trial_date", "next_follow_up", "stage"],
+      "cardFields": ["goal", "phone"],
+      "defaultView": "kanban"
+    },
+    {
+      "key": "members",
+      "label": "Member",
+      "pluralLabel": "Members",
+      "icon": "💪",
+      "primaryField": "name",
+      "fields": [
+        { "key": "name", "label": "Name", "type": "text", "required": true },
+        { "key": "phone", "label": "Phone", "type": "phone", "required": true },
+        { "key": "email", "label": "Email", "type": "email" },
+        { "key": "date_of_birth", "label": "Date of birth", "type": "date" },
+        { "key": "trainer", "label": "Trainer", "type": "user" },
+        { "key": "goal", "label": "Fitness goal", "type": "select", "options": ["Weight loss", "Muscle gain", "General fitness", "Strength training", "Yoga", "Zumba / dance", "Rehab / recovery"] },
+        { "key": "joined_on", "label": "Joined on", "type": "date" },
+        { "key": "health_notes", "label": "Health notes", "type": "text", "help": "Injuries, medical conditions" },
+        { "key": "status", "label": "Status", "type": "select", "options": ["Active", "Frozen", "Expired", "Left"], "default": "Active" }
+      ],
+      "listColumns": ["name", "phone", "trainer", "goal", "joined_on", "status"]
+    },
+    {
+      "key": "memberships",
+      "label": "Membership",
+      "pluralLabel": "Memberships",
+      "icon": "🎫",
+      "primaryField": "member",
+      "fields": [
+        { "key": "member", "label": "Member", "type": "relation", "object": "members", "required": true },
+        { "key": "plan", "label": "Plan", "type": "select", "options": ["Monthly", "Quarterly", "Half-yearly", "Yearly", "Personal training"], "required": true },
+        { "key": "start_date", "label": "Start date", "type": "date", "required": true },
+        { "key": "expiry_date", "label": "Expiry date", "type": "date", "required": true },
+        { "key": "fee", "label": "Fee", "type": "currency" },
+        { "key": "amount_paid", "label": "Amount paid", "type": "currency" },
+        { "key": "payment_mode", "label": "Payment mode", "type": "select", "options": ["Cash", "UPI", "Card", "Bank transfer"] },
+        { "key": "status", "label": "Status", "type": "select", "options": ["Active", "Expired", "Renewed", "Cancelled"], "default": "Active" }
+      ],
+      "listColumns": ["member", "plan", "start_date", "expiry_date", "fee", "amount_paid", "status"]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "lead-call-new",
+      "name": "Call every new lead within 1 hour",
+      "trigger": { "type": "record.created", "object": "leads" },
+      "actions": [
+        { "type": "create_task", "title": "Call {{name}} ({{phone}}) and offer a free trial", "description": "Goal: {{goal}}. Source: {{source}}.", "dueIn": "1h", "assignTo": "owner" },
+        { "type": "update_field", "field": "next_follow_up", "value": "{{today+2}}" }
+      ]
+    },
+    {
+      "id": "trial-reminder",
+      "name": "Remind the lead on the day before the trial",
+      "trigger": { "type": "date.reached", "object": "leads", "field": "trial_date", "offsetDays": -1 },
+      "conditions": [{ "field": "stage", "op": "eq", "value": "trial_booked" }],
+      "actions": [
+        { "type": "create_task", "title": "Confirm tomorrow's trial session with {{name}}", "dueIn": "3h", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "trial-done-pitch",
+      "name": "Pitch the membership after the trial",
+      "trigger": { "type": "stage.changed", "object": "leads", "to": "trial_done" },
+      "actions": [
+        { "type": "create_task", "title": "Take feedback from {{name}} and offer the {{interested_plan}} plan", "dueIn": "1d", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "lead-joined",
+      "name": "Onboarding when a lead joins",
+      "trigger": { "type": "stage.changed", "object": "leads", "to": "member" },
+      "actions": [
+        { "type": "create_task", "title": "Create member profile for {{name}}, collect fee and plan the first workout", "dueIn": "1d", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "renewal-7-days",
+      "name": "Renewal reminder 7 days before expiry",
+      "trigger": { "type": "date.reached", "object": "memberships", "field": "expiry_date", "offsetDays": -7 },
+      "conditions": [{ "field": "status", "op": "eq", "value": "Active" }],
+      "actions": [
+        { "type": "create_task", "title": "Membership of {{member}} ({{plan}}) ends on {{expiry_date}}. Talk about renewal", "dueIn": "1d", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "expired-today",
+      "name": "Mark membership expired and call the member",
+      "trigger": { "type": "date.reached", "object": "memberships", "field": "expiry_date", "offsetDays": 1 },
+      "conditions": [{ "field": "status", "op": "eq", "value": "Active" }],
+      "actions": [
+        { "type": "update_field", "field": "status", "value": "Expired" },
+        { "type": "create_task", "title": "{{member}}'s membership has expired. Call to win them back", "dueIn": "1d", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "member-birthday",
+      "name": "Birthday wish for members",
+      "trigger": { "type": "date.reached", "object": "members", "field": "date_of_birth", "offsetDays": 0, "yearly": true },
+      "actions": [
+        { "type": "create_task", "title": "Send birthday wishes to {{name}} and offer a free session", "dueIn": "4h", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "lead-follow-up-due",
+      "name": "Follow-up reminder on the day",
+      "trigger": { "type": "date.reached", "object": "leads", "field": "next_follow_up", "offsetDays": 0 },
+      "conditions": [{ "field": "stage", "op": "not_in", "value": ["member", "lost"] }],
+      "actions": [
+        { "type": "create_task", "title": "Follow up with {{name}} today", "dueIn": "4h", "assignTo": "owner" }
+      ]
+    }
+  ],
+  "dashboard": [
+    { "type": "count", "label": "Open leads", "object": "leads", "filter": [{ "field": "stage", "op": "not_in", "value": ["member", "lost"] }] },
+    { "type": "count", "label": "Active members", "object": "members", "filter": [{ "field": "status", "op": "eq", "value": "Active" }] },
+    { "type": "sum", "label": "Membership revenue", "object": "memberships", "field": "amount_paid" },
+    { "type": "count", "label": "Expired memberships", "object": "memberships", "filter": [{ "field": "status", "op": "eq", "value": "Expired" }] },
+    { "type": "by_stage", "label": "Leads by stage", "object": "leads" },
+    { "type": "group", "label": "Members by trainer", "object": "members", "field": "trainer" }
+  ],
+  "sampleData": {
+    "members": [
+      { "_ref": "m1", "name": "Rahul Bansal", "phone": "+91 97000 60001", "date_of_birth": "1992-12-08", "goal": "Muscle gain", "joined_on": "2026-06-01", "status": "Active" },
+      { "_ref": "m2", "name": "Divya Menon", "phone": "+91 97000 60002", "date_of_birth": "1995-02-19", "goal": "Weight loss", "joined_on": "2026-09-05", "status": "Active" },
+      { "_ref": "m3", "name": "Sandeep Yadav", "phone": "+91 97000 60003", "goal": "General fitness", "joined_on": "2026-04-01", "health_notes": "Knee injury, avoid heavy squats", "status": "Expired" },
+      { "_ref": "m4", "name": "Farah Qureshi", "phone": "+91 97000 60004", "date_of_birth": "1989-12-21", "goal": "Yoga", "joined_on": "2026-11-02", "status": "Active" }
+    ],
+    "memberships": [
+      { "member": "@m1", "plan": "Yearly", "start_date": "2026-06-01", "expiry_date": "2027-05-31", "fee": 14000, "amount_paid": 14000, "payment_mode": "UPI", "status": "Active" },
+      { "member": "@m2", "plan": "Quarterly", "start_date": "2026-09-05", "expiry_date": "2026-12-05", "fee": 4500, "amount_paid": 4500, "payment_mode": "Cash", "status": "Active" },
+      { "member": "@m3", "plan": "Half-yearly", "start_date": "2026-04-01", "expiry_date": "2026-09-30", "fee": 8000, "amount_paid": 8000, "payment_mode": "Card", "status": "Expired" },
+      { "member": "@m4", "plan": "Monthly", "start_date": "2026-11-02", "expiry_date": "2026-12-07", "fee": 1800, "amount_paid": 1800, "payment_mode": "UPI", "status": "Active" }
+    ],
+    "leads": [
+      { "name": "Ankit Chawla", "phone": "+91 97000 70001", "goal": "Weight loss", "interested_plan": "Quarterly", "source": "Instagram", "stage": "new" },
+      { "name": "Pallavi Joshi", "phone": "+91 97000 70002", "goal": "Zumba / dance", "interested_plan": "Monthly", "source": "Referral", "trial_date": "2026-12-02", "stage": "trial_booked" },
+      { "name": "Gaurav Saxena", "phone": "+91 97000 70003", "goal": "Muscle gain", "interested_plan": "Yearly", "source": "Walk-in", "trial_date": "2026-11-28", "next_follow_up": "2026-12-01", "stage": "trial_done" },
+      { "name": "Neelam Das", "phone": "+91 97000 70004", "goal": "Yoga", "interested_plan": "Half-yearly", "source": "Google", "stage": "contacted", "next_follow_up": "2026-12-02" },
+      { "name": "Tarun Bhatia", "phone": "+91 97000 70005", "goal": "General fitness", "source": "Facebook", "stage": "member" }
+    ]
+  }
+}

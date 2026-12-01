@@ -1,0 +1,170 @@
+{
+  "id": "school-admissions",
+  "name": "School Admissions",
+  "description": "Manage admission enquiries, campus visits, applications and the documents checklist for your school.",
+  "category": "Education",
+  "icon": "🏫",
+  "version": 1,
+  "currency": "INR",
+  "objects": [
+    {
+      "key": "enquiries",
+      "label": "Admission enquiry",
+      "pluralLabel": "Admission enquiries",
+      "icon": "📞",
+      "primaryField": "child_name",
+      "fields": [
+        { "key": "child_name", "label": "Child name", "type": "text", "required": true },
+        { "key": "parent_name", "label": "Parent name", "type": "text", "required": true },
+        { "key": "phone", "label": "Phone", "type": "phone", "required": true },
+        { "key": "email", "label": "Email", "type": "email" },
+        { "key": "grade", "label": "Class applying for", "type": "select", "options": ["Nursery", "LKG", "UKG", "Class 1", "Class 2", "Class 3", "Class 4", "Class 5", "Class 6-8", "Class 9-10", "Class 11-12"] },
+        { "key": "academic_year", "label": "Academic year", "type": "select", "options": ["2026-27", "2027-28"], "default": "2027-28" },
+        { "key": "child_dob", "label": "Child date of birth", "type": "date" },
+        { "key": "previous_school", "label": "Previous school", "type": "text" },
+        { "key": "source", "label": "Source", "type": "select", "options": ["Walk-in", "Referral", "Website", "Facebook", "Instagram", "Newspaper", "Hoarding", "Other"] },
+        { "key": "visit_date", "label": "Campus visit date", "type": "date" },
+        { "key": "next_follow_up", "label": "Next follow-up", "type": "date" },
+        { "key": "stage", "label": "Stage", "type": "stage" },
+        { "key": "notes", "label": "Notes", "type": "textarea" }
+      ],
+      "pipeline": {
+        "stages": [
+          { "key": "new", "label": "New enquiry", "color": "blue" },
+          { "key": "visit_scheduled", "label": "Campus visit scheduled", "color": "teal" },
+          { "key": "visited", "label": "Visited", "color": "purple" },
+          { "key": "applied", "label": "Application submitted", "color": "orange" },
+          { "key": "admitted", "label": "Admitted", "color": "green", "type": "won" },
+          { "key": "not_interested", "label": "Not interested", "color": "red", "type": "lost" }
+        ]
+      },
+      "listColumns": ["child_name", "parent_name", "phone", "grade", "visit_date", "next_follow_up", "stage"],
+      "cardFields": ["grade", "phone"],
+      "defaultView": "kanban"
+    },
+    {
+      "key": "campus_visits",
+      "label": "Campus visit",
+      "pluralLabel": "Campus visits",
+      "icon": "📍",
+      "primaryField": "enquiry",
+      "fields": [
+        { "key": "enquiry", "label": "Enquiry", "type": "relation", "object": "enquiries", "required": true },
+        { "key": "visit_date", "label": "Visit date", "type": "date", "required": true },
+        { "key": "time_slot", "label": "Time", "type": "select", "options": ["10:00 AM", "11:00 AM", "12:00 PM", "3:00 PM", "4:00 PM"] },
+        { "key": "shown_by", "label": "Shown by", "type": "user" },
+        { "key": "status", "label": "Status", "type": "select", "options": ["Scheduled", "Done", "Cancelled", "No-show"], "default": "Scheduled" },
+        { "key": "feedback", "label": "Parent feedback", "type": "textarea" }
+      ],
+      "listColumns": ["enquiry", "visit_date", "time_slot", "shown_by", "status"]
+    },
+    {
+      "key": "applications",
+      "label": "Application",
+      "pluralLabel": "Applications",
+      "icon": "📝",
+      "primaryField": "enquiry",
+      "fields": [
+        { "key": "enquiry", "label": "Enquiry", "type": "relation", "object": "enquiries", "required": true },
+        { "key": "application_no", "label": "Application number", "type": "text" },
+        { "key": "submitted_on", "label": "Submitted on", "type": "date" },
+        { "key": "form_fee_paid", "label": "Form fee paid", "type": "checkbox" },
+        { "key": "docs_pending_by", "label": "Documents needed by", "type": "date" },
+        { "key": "docs_received", "label": "Documents received", "type": "multiselect", "options": ["Birth certificate", "Aadhaar card", "Previous report card", "Transfer certificate", "Passport photos", "Address proof", "Parent ID proof", "Medical certificate"] },
+        { "key": "interaction_date", "label": "Child interaction date", "type": "date" },
+        { "key": "decision", "label": "Decision", "type": "select", "options": ["Under review", "Offered seat", "Waitlisted", "Rejected", "Seat accepted"], "default": "Under review" },
+        { "key": "admission_fee", "label": "Admission fee", "type": "currency" }
+      ],
+      "listColumns": ["enquiry", "application_no", "submitted_on", "docs_pending_by", "decision"]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "enquiry-call",
+      "name": "Call every new enquiry within 2 hours",
+      "trigger": { "type": "record.created", "object": "enquiries" },
+      "actions": [
+        { "type": "create_task", "title": "Call {{parent_name}} ({{phone}}) about admission for {{grade}}", "description": "Invite them for a campus visit. Source: {{source}}.", "dueIn": "2h", "assignTo": "owner" },
+        { "type": "update_field", "field": "next_follow_up", "value": "{{today+3}}" }
+      ]
+    },
+    {
+      "id": "visit-scheduled",
+      "name": "Send visit details when a visit is scheduled",
+      "trigger": { "type": "stage.changed", "object": "enquiries", "to": "visit_scheduled" },
+      "actions": [
+        { "type": "create_task", "title": "Send campus visit time and location to {{parent_name}}", "dueIn": "2h", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "visit-reminder",
+      "name": "Remind parents one day before the campus visit",
+      "trigger": { "type": "date.reached", "object": "campus_visits", "field": "visit_date", "offsetDays": -1 },
+      "conditions": [{ "field": "status", "op": "eq", "value": "Scheduled" }],
+      "actions": [
+        { "type": "create_task", "title": "Confirm tomorrow's campus visit with {{enquiry}} at {{time_slot}}", "dueIn": "3h", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "after-visit",
+      "name": "Follow up after the campus visit",
+      "trigger": { "type": "stage.changed", "object": "enquiries", "to": "visited" },
+      "actions": [
+        { "type": "create_task", "title": "Ask {{parent_name}} for feedback and share the application form", "dueIn": "1d", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "application-received",
+      "name": "Documents checklist when the application is received",
+      "trigger": { "type": "stage.changed", "object": "enquiries", "to": "applied" },
+      "actions": [
+        { "type": "create_task", "title": "Verify documents checklist for {{child_name}}", "description": "Birth certificate, Aadhaar, report card, transfer certificate, photos, address proof.", "dueIn": "2d", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "docs-deadline",
+      "name": "Chase pending documents on the deadline",
+      "trigger": { "type": "date.reached", "object": "applications", "field": "docs_pending_by", "offsetDays": -1 },
+      "conditions": [{ "field": "decision", "op": "not_in", "value": ["Rejected", "Seat accepted"] }],
+      "actions": [
+        { "type": "create_task", "title": "Documents due tomorrow for {{enquiry}}. Call parent for missing items", "dueIn": "3h", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "enquiry-follow-up-due",
+      "name": "Follow-up reminder on the day",
+      "trigger": { "type": "date.reached", "object": "enquiries", "field": "next_follow_up", "offsetDays": 0 },
+      "conditions": [{ "field": "stage", "op": "not_in", "value": ["admitted", "not_interested"] }],
+      "actions": [
+        { "type": "create_task", "title": "Follow up with {{parent_name}} about {{child_name}}", "dueIn": "4h", "assignTo": "owner" }
+      ]
+    }
+  ],
+  "dashboard": [
+    { "type": "count", "label": "Open enquiries", "object": "enquiries", "filter": [{ "field": "stage", "op": "not_in", "value": ["admitted", "not_interested"] }] },
+    { "type": "count", "label": "Upcoming campus visits", "object": "campus_visits", "filter": [{ "field": "status", "op": "eq", "value": "Scheduled" }, { "field": "visit_date", "op": "gte", "value": "{{today}}" }] },
+    { "type": "count", "label": "Seats offered", "object": "applications", "filter": [{ "field": "decision", "op": "in", "value": ["Offered seat", "Seat accepted"] }] },
+    { "type": "sum", "label": "Admission fees expected", "object": "applications", "field": "admission_fee" },
+    { "type": "by_stage", "label": "Enquiries by stage", "object": "enquiries" },
+    { "type": "group", "label": "Enquiries by class", "object": "enquiries", "field": "grade" }
+  ],
+  "sampleData": {
+    "enquiries": [
+      { "_ref": "e1", "child_name": "Aanya Kapoor", "parent_name": "Neha Kapoor", "phone": "+91 98111 50001", "grade": "Nursery", "academic_year": "2027-28", "source": "Instagram", "stage": "new", "child_dob": "2023-05-14" },
+      { "_ref": "e2", "child_name": "Vihaan Shetty", "parent_name": "Prakash Shetty", "phone": "+91 98111 50002", "grade": "Class 1", "source": "Referral", "visit_date": "2026-12-03", "next_follow_up": "2026-12-04", "stage": "visit_scheduled" },
+      { "_ref": "e3", "child_name": "Diya Banerjee", "parent_name": "Sourav Banerjee", "phone": "+91 98111 50003", "grade": "Class 5", "previous_school": "St. Mary's", "source": "Walk-in", "visit_date": "2026-11-26", "stage": "visited" },
+      { "_ref": "e4", "child_name": "Arjun Menon", "parent_name": "Rekha Menon", "phone": "+91 98111 50004", "grade": "LKG", "source": "Website", "stage": "applied" },
+      { "_ref": "e5", "child_name": "Zoya Ali", "parent_name": "Imtiaz Ali", "phone": "+91 98111 50005", "grade": "Class 3", "source": "Newspaper", "stage": "admitted" }
+    ],
+    "campus_visits": [
+      { "enquiry": "@e2", "visit_date": "2026-12-03", "time_slot": "11:00 AM", "status": "Scheduled" },
+      { "enquiry": "@e3", "visit_date": "2026-11-26", "time_slot": "4:00 PM", "status": "Done", "feedback": "Liked the playground and labs. Asked about school bus." },
+      { "enquiry": "@e1", "visit_date": "2026-12-07", "time_slot": "10:00 AM", "status": "Scheduled" }
+    ],
+    "applications": [
+      { "enquiry": "@e4", "application_no": "APP-2027-014", "submitted_on": "2026-11-28", "form_fee_paid": true, "docs_pending_by": "2026-12-05", "docs_received": ["Birth certificate", "Passport photos"], "decision": "Under review", "admission_fee": 45000 },
+      { "enquiry": "@e5", "application_no": "APP-2027-009", "submitted_on": "2026-11-12", "form_fee_paid": true, "docs_received": ["Birth certificate", "Aadhaar card", "Previous report card", "Transfer certificate", "Passport photos", "Address proof"], "interaction_date": "2026-11-18", "decision": "Seat accepted", "admission_fee": 52000 },
+      { "enquiry": "@e3", "application_no": "APP-2027-016", "submitted_on": "2026-11-29", "form_fee_paid": false, "docs_pending_by": "2026-12-10", "decision": "Under review", "admission_fee": 58000 }
+    ]
+  }
+}

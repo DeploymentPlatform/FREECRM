@@ -1,0 +1,29 @@
+name: Suggest a feature
+description: An idea that would help many businesses.
+labels: ['enhancement']
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does it solve?
+      placeholder: Our front desk forgets to confirm tomorrow's appointments.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: How should it work? Screens, buttons, examples.
+    validations:
+      required: true
+  - type: input
+    id: who
+    attributes:
+      label: Which kinds of businesses need this?
+      placeholder: Clinics, salons, anyone with appointments
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Want to help?
+      options:
+        - label: I would like to work on this

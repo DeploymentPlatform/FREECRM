@@ -1,0 +1,724 @@
+{
+  "id": "travel-agency",
+  "name": "Travel Agency",
+  "description": "Handle trip enquiries, quotes, bookings and travellers. Get reminders for documents, departure and post-trip feedback.",
+  "category": "Travel",
+  "icon": "✈️",
+  "version": 1,
+  "currency": "INR",
+  "objects": [
+    {
+      "key": "enquiries",
+      "label": "Trip enquiry",
+      "pluralLabel": "Trip enquiries",
+      "icon": "🧳",
+      "primaryField": "name",
+      "fields": [
+        {
+          "key": "name",
+          "label": "Name",
+          "type": "text",
+          "required": true
+        },
+        {
+          "key": "phone",
+          "label": "Phone",
+          "type": "phone",
+          "required": true
+        },
+        {
+          "key": "email",
+          "label": "Email",
+          "type": "email"
+        },
+        {
+          "key": "destination",
+          "label": "Destination",
+          "type": "text"
+        },
+        {
+          "key": "trip_type",
+          "label": "Trip type",
+          "type": "select",
+          "options": [
+            "Domestic",
+            "International",
+            "Honeymoon",
+            "Family holiday",
+            "Group tour",
+            "Pilgrimage",
+            "Corporate"
+          ]
+        },
+        {
+          "key": "travel_month",
+          "label": "Planned travel date",
+          "type": "date"
+        },
+        {
+          "key": "travellers_count",
+          "label": "Number of travellers",
+          "type": "number"
+        },
+        {
+          "key": "budget",
+          "label": "Total budget",
+          "type": "currency"
+        },
+        {
+          "key": "source",
+          "label": "Source",
+          "type": "select",
+          "options": [
+            "Website",
+            "Instagram",
+            "Facebook",
+            "Referral",
+            "Walk-in",
+            "Repeat customer",
+            "Other"
+          ]
+        },
+        {
+          "key": "quote_amount",
+          "label": "Quote amount",
+          "type": "currency"
+        },
+        {
+          "key": "next_follow_up",
+          "label": "Next follow-up",
+          "type": "date"
+        },
+        {
+          "key": "stage",
+          "label": "Stage",
+          "type": "stage"
+        },
+        {
+          "key": "preferences",
+          "label": "Preferences",
+          "type": "textarea"
+        }
+      ],
+      "pipeline": {
+        "stages": [
+          {
+            "key": "new",
+            "label": "New enquiry",
+            "color": "blue"
+          },
+          {
+            "key": "planning",
+            "label": "Planning itinerary",
+            "color": "teal"
+          },
+          {
+            "key": "quote_sent",
+            "label": "Quote sent",
+            "color": "purple"
+          },
+          {
+            "key": "negotiation",
+            "label": "Negotiation",
+            "color": "orange"
+          },
+          {
+            "key": "booked",
+            "label": "Booked",
+            "color": "green",
+            "type": "won"
+          },
+          {
+            "key": "lost",
+            "label": "Lost",
+            "color": "red",
+            "type": "lost"
+          }
+        ]
+      },
+      "listColumns": [
+        "name",
+        "phone",
+        "destination",
+        "trip_type",
+        "travel_month",
+        "budget",
+        "next_follow_up",
+        "stage"
+      ],
+      "cardFields": [
+        "destination",
+        "budget"
+      ],
+      "defaultView": "kanban"
+    },
+    {
+      "key": "travellers",
+      "label": "Traveller",
+      "pluralLabel": "Travellers",
+      "icon": "🧑",
+      "primaryField": "name",
+      "fields": [
+        {
+          "key": "name",
+          "label": "Name",
+          "type": "text",
+          "required": true
+        },
+        {
+          "key": "phone",
+          "label": "Phone",
+          "type": "phone"
+        },
+        {
+          "key": "email",
+          "label": "Email",
+          "type": "email"
+        },
+        {
+          "key": "date_of_birth",
+          "label": "Date of birth",
+          "type": "date"
+        },
+        {
+          "key": "passport_number",
+          "label": "Passport number",
+          "type": "text"
+        },
+        {
+          "key": "passport_expiry",
+          "label": "Passport expiry",
+          "type": "date"
+        },
+        {
+          "key": "food_preference",
+          "label": "Food preference",
+          "type": "select",
+          "options": [
+            "Vegetarian",
+            "Non-vegetarian",
+            "Jain",
+            "Vegan",
+            "No preference"
+          ]
+        },
+        {
+          "key": "city",
+          "label": "City",
+          "type": "text"
+        }
+      ],
+      "listColumns": [
+        "name",
+        "phone",
+        "city",
+        "passport_expiry",
+        "food_preference"
+      ]
+    },
+    {
+      "key": "bookings",
+      "label": "Booking",
+      "pluralLabel": "Bookings",
+      "icon": "🎫",
+      "primaryField": "title",
+      "fields": [
+        {
+          "key": "title",
+          "label": "Trip name",
+          "type": "text",
+          "required": true
+        },
+        {
+          "key": "traveller",
+          "label": "Lead traveller",
+          "type": "relation",
+          "object": "travellers",
+          "required": true
+        },
+        {
+          "key": "destination",
+          "label": "Destination",
+          "type": "text"
+        },
+        {
+          "key": "travel_start",
+          "label": "Travel start date",
+          "type": "date",
+          "required": true
+        },
+        {
+          "key": "travel_end",
+          "label": "Travel end date",
+          "type": "date"
+        },
+        {
+          "key": "travellers_count",
+          "label": "Number of travellers",
+          "type": "number"
+        },
+        {
+          "key": "total_amount",
+          "label": "Total amount",
+          "type": "currency"
+        },
+        {
+          "key": "advance_paid",
+          "label": "Advance paid",
+          "type": "currency"
+        },
+        {
+          "key": "balance_due_date",
+          "label": "Balance due date",
+          "type": "date"
+        },
+        {
+          "key": "documents_status",
+          "label": "Documents",
+          "type": "select",
+          "options": [
+            "Pending",
+            "Partly received",
+            "All received"
+          ],
+          "default": "Pending"
+        },
+        {
+          "key": "status",
+          "label": "Status",
+          "type": "select",
+          "options": [
+            "Confirmed",
+            "Travelling",
+            "Completed",
+            "Cancelled"
+          ],
+          "default": "Confirmed"
+        },
+        {
+          "key": "feedback",
+          "label": "Trip feedback",
+          "type": "textarea"
+        }
+      ],
+      "listColumns": [
+        "title",
+        "traveller",
+        "travel_start",
+        "total_amount",
+        "documents_status",
+        "status"
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "enquiry-first-response",
+      "name": "Call every new enquiry within 1 hour",
+      "trigger": {
+        "type": "record.created",
+        "object": "enquiries"
+      },
+      "actions": [
+        {
+          "type": "create_task",
+          "title": "Call {{name}} ({{phone}}) about {{destination}}",
+          "description": "{{trip_type}} trip for {{travellers_count}} people. Budget: {{budget}}.",
+          "dueIn": "1h",
+          "assignTo": "owner"
+        },
+        {
+          "type": "update_field",
+          "field": "next_follow_up",
+          "value": "{{today+2}}"
+        }
+      ]
+    },
+    {
+      "id": "enquiry-quote-follow-up",
+      "name": "Follow up after sending the quote",
+      "trigger": {
+        "type": "stage.changed",
+        "object": "enquiries",
+        "to": "quote_sent"
+      },
+      "actions": [
+        {
+          "type": "update_field",
+          "field": "next_follow_up",
+          "value": "{{today+2}}"
+        },
+        {
+          "type": "create_task",
+          "title": "Ask {{name}} for feedback on the {{destination}} quote",
+          "dueIn": "2d",
+          "assignTo": "owner"
+        }
+      ]
+    },
+    {
+      "id": "enquiry-booked",
+      "name": "Collect documents when a trip is booked",
+      "trigger": {
+        "type": "stage.changed",
+        "object": "enquiries",
+        "to": "booked"
+      },
+      "actions": [
+        {
+          "type": "create_task",
+          "title": "Collect advance payment and ID/passport copies from {{name}}",
+          "dueIn": "1d",
+          "assignTo": "owner"
+        },
+        {
+          "type": "add_note",
+          "text": "Booked on {{today}}. Create the booking record and add all travellers."
+        }
+      ]
+    },
+    {
+      "id": "enquiry-follow-up-due",
+      "name": "Follow-up reminder on the day",
+      "trigger": {
+        "type": "date.reached",
+        "object": "enquiries",
+        "field": "next_follow_up",
+        "offsetDays": 0
+      },
+      "conditions": [
+        {
+          "field": "stage",
+          "op": "not_in",
+          "value": [
+            "booked",
+            "lost"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "type": "create_task",
+          "title": "Follow up with {{name}} about {{destination}}",
+          "dueIn": "4h",
+          "assignTo": "owner"
+        }
+      ]
+    },
+    {
+      "id": "booking-documents",
+      "name": "Chase pending documents 14 days before travel",
+      "trigger": {
+        "type": "date.reached",
+        "object": "bookings",
+        "field": "travel_start",
+        "offsetDays": -14
+      },
+      "conditions": [
+        {
+          "field": "documents_status",
+          "op": "neq",
+          "value": "All received"
+        },
+        {
+          "field": "status",
+          "op": "eq",
+          "value": "Confirmed"
+        }
+      ],
+      "actions": [
+        {
+          "type": "create_task",
+          "title": "Collect pending documents for {{title}} from {{traveller}}",
+          "description": "Passport, visa, ID proofs, and vaccination papers if needed.",
+          "dueIn": "1d",
+          "assignTo": "owner"
+        }
+      ]
+    },
+    {
+      "id": "booking-balance-due",
+      "name": "Balance payment reminder",
+      "trigger": {
+        "type": "date.reached",
+        "object": "bookings",
+        "field": "balance_due_date",
+        "offsetDays": -2
+      },
+      "conditions": [
+        {
+          "field": "status",
+          "op": "eq",
+          "value": "Confirmed"
+        }
+      ],
+      "actions": [
+        {
+          "type": "create_task",
+          "title": "Collect balance payment for {{title}} from {{traveller}}",
+          "dueIn": "1d",
+          "assignTo": "owner"
+        }
+      ]
+    },
+    {
+      "id": "booking-pre-departure",
+      "name": "Pre-departure briefing 2 days before travel",
+      "trigger": {
+        "type": "date.reached",
+        "object": "bookings",
+        "field": "travel_start",
+        "offsetDays": -2
+      },
+      "conditions": [
+        {
+          "field": "status",
+          "op": "eq",
+          "value": "Confirmed"
+        }
+      ],
+      "actions": [
+        {
+          "type": "create_task",
+          "title": "Send tickets, hotel vouchers and packing tips to {{traveller}} for {{title}}",
+          "dueIn": "1d",
+          "assignTo": "owner"
+        }
+      ]
+    },
+    {
+      "id": "booking-feedback",
+      "name": "Ask for feedback after the trip",
+      "trigger": {
+        "type": "date.reached",
+        "object": "bookings",
+        "field": "travel_end",
+        "offsetDays": 2
+      },
+      "conditions": [
+        {
+          "field": "status",
+          "op": "neq",
+          "value": "Cancelled"
+        }
+      ],
+      "actions": [
+        {
+          "type": "update_field",
+          "field": "status",
+          "value": "Completed"
+        },
+        {
+          "type": "create_task",
+          "title": "Call {{traveller}} for feedback and a review on {{title}}",
+          "dueIn": "1d",
+          "assignTo": "owner"
+        }
+      ]
+    }
+  ],
+  "dashboard": [
+    {
+      "type": "count",
+      "label": "Open enquiries",
+      "object": "enquiries",
+      "filter": [
+        {
+          "field": "stage",
+          "op": "not_in",
+          "value": [
+            "booked",
+            "lost"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "sum",
+      "label": "Open quote value",
+      "object": "enquiries",
+      "field": "quote_amount",
+      "filter": [
+        {
+          "field": "stage",
+          "op": "in",
+          "value": [
+            "quote_sent",
+            "negotiation"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "count",
+      "label": "Upcoming trips",
+      "object": "bookings",
+      "filter": [
+        {
+          "field": "status",
+          "op": "eq",
+          "value": "Confirmed"
+        }
+      ]
+    },
+    {
+      "type": "sum",
+      "label": "Booking value",
+      "object": "bookings",
+      "field": "total_amount",
+      "filter": [
+        {
+          "field": "status",
+          "op": "neq",
+          "value": "Cancelled"
+        }
+      ]
+    },
+    {
+      "type": "by_stage",
+      "label": "Enquiries by stage",
+      "object": "enquiries",
+      "field": "budget"
+    },
+    {
+      "type": "group",
+      "label": "Enquiries by trip type",
+      "object": "enquiries",
+      "field": "trip_type"
+    }
+  ],
+  "sampleData": {
+    "travellers": [
+      {
+        "_ref": "t1",
+        "name": "Rahul Mehta",
+        "phone": "+91 98200 12121",
+        "email": "rahul.mehta@example.com",
+        "date_of_birth": "1988-05-14",
+        "passport_number": "Z1234567",
+        "passport_expiry": "2030-02-11",
+        "food_preference": "Vegetarian",
+        "city": "Mumbai"
+      },
+      {
+        "_ref": "t2",
+        "name": "Divya Krishnan",
+        "phone": "+91 98410 23232",
+        "date_of_birth": "1992-09-03",
+        "passport_number": "P7654321",
+        "passport_expiry": "2028-07-20",
+        "food_preference": "Non-vegetarian",
+        "city": "Chennai"
+      },
+      {
+        "_ref": "t3",
+        "name": "Harpreet Kaur",
+        "phone": "+91 98760 34343",
+        "food_preference": "Jain",
+        "city": "Amritsar"
+      }
+    ],
+    "bookings": [
+      {
+        "title": "Bali honeymoon 6N/7D",
+        "traveller": "@t1",
+        "destination": "Bali",
+        "travel_start": "2026-12-14",
+        "travel_end": "2026-12-20",
+        "travellers_count": 2,
+        "total_amount": 185000,
+        "advance_paid": 60000,
+        "balance_due_date": "2026-12-02",
+        "documents_status": "Partly received",
+        "status": "Confirmed"
+      },
+      {
+        "title": "Kerala backwaters family trip",
+        "traveller": "@t2",
+        "destination": "Kerala",
+        "travel_start": "2026-12-26",
+        "travel_end": "2026-12-30",
+        "travellers_count": 5,
+        "total_amount": 98000,
+        "advance_paid": 30000,
+        "balance_due_date": "2026-12-15",
+        "documents_status": "Pending",
+        "status": "Confirmed"
+      },
+      {
+        "title": "Dubai city break",
+        "traveller": "@t3",
+        "destination": "Dubai",
+        "travel_start": "2026-11-20",
+        "travel_end": "2026-11-26",
+        "travellers_count": 3,
+        "total_amount": 142000,
+        "advance_paid": 142000,
+        "documents_status": "All received",
+        "status": "Completed"
+      }
+    ],
+    "enquiries": [
+      {
+        "name": "Amit Choudhary",
+        "phone": "+91 98100 45454",
+        "destination": "Goa",
+        "trip_type": "Group tour",
+        "travel_month": "2027-01-15",
+        "travellers_count": 12,
+        "budget": 240000,
+        "source": "Instagram",
+        "stage": "new"
+      },
+      {
+        "name": "Pallavi Nair",
+        "phone": "+91 94470 56565",
+        "email": "pallavi@example.com",
+        "destination": "Switzerland",
+        "trip_type": "International",
+        "travel_month": "2027-05-10",
+        "travellers_count": 4,
+        "budget": 900000,
+        "source": "Website",
+        "stage": "planning",
+        "next_follow_up": "2026-12-01"
+      },
+      {
+        "name": "Suresh Babu",
+        "phone": "+91 98490 67676",
+        "destination": "Kashi and Ayodhya",
+        "trip_type": "Pilgrimage",
+        "travel_month": "2027-02-05",
+        "travellers_count": 6,
+        "budget": 120000,
+        "source": "Referral",
+        "quote_amount": 112000,
+        "stage": "quote_sent",
+        "next_follow_up": "2026-12-02"
+      },
+      {
+        "name": "Neha Agarwal",
+        "phone": "+91 98300 78787",
+        "destination": "Maldives",
+        "trip_type": "Honeymoon",
+        "travel_month": "2027-03-01",
+        "travellers_count": 2,
+        "budget": 300000,
+        "source": "Facebook",
+        "quote_amount": 285000,
+        "stage": "negotiation",
+        "next_follow_up": "2026-11-30"
+      },
+      {
+        "name": "Rohit Jain",
+        "phone": "+91 98240 89898",
+        "destination": "Thailand",
+        "trip_type": "Family holiday",
+        "travellers_count": 4,
+        "budget": 220000,
+        "source": "Walk-in",
+        "stage": "booked"
+      }
+    ]
+  }
+}

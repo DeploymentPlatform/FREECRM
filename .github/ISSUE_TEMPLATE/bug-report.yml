@@ -1,0 +1,49 @@
+name: Report a problem
+description: Something does not work as expected.
+labels: ['bug']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please do not share real customer data, passwords or API tokens here.
+        For security problems, read [SECURITY.md](../blob/main/SECURITY.md) instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Also tell us what you expected to happen.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to see the problem
+      placeholder: |
+        1. Open Leads
+        2. Click New lead
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: template
+    attributes:
+      label: Template you use
+      placeholder: e.g. clinic, real-estate, blank
+  - type: dropdown
+    id: install
+    attributes:
+      label: How do you run Sahaya CRM?
+      options:
+        - Docker
+        - npm start on my computer or server
+        - Hosting panel / other
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      placeholder: e.g. v1.0.0
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error messages or screenshots
+      description: Paste server logs or the browser console error. Screenshots help a lot.

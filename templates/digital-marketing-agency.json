@@ -1,0 +1,205 @@
+{
+  "id": "digital-marketing-agency",
+  "name": "Digital Marketing Agency",
+  "description": "Track new leads, proposals, client retainers and monthly deliverables. Never miss a renewal or a deadline.",
+  "category": "Marketing & Agencies",
+  "icon": "📣",
+  "version": 1,
+  "currency": "INR",
+  "objects": [
+    {
+      "key": "leads",
+      "label": "Lead",
+      "pluralLabel": "Leads",
+      "icon": "🎯",
+      "primaryField": "name",
+      "fields": [
+        { "key": "name", "label": "Contact name", "type": "text", "required": true },
+        { "key": "company", "label": "Company", "type": "text" },
+        { "key": "phone", "label": "Phone", "type": "phone", "required": true },
+        { "key": "email", "label": "Email", "type": "email" },
+        { "key": "service", "label": "Service needed", "type": "select", "options": ["SEO", "Social media", "Google Ads", "Meta Ads", "Website", "Content", "Branding", "Full package"] },
+        { "key": "monthly_budget", "label": "Monthly budget", "type": "currency" },
+        { "key": "source", "label": "Source", "type": "select", "options": ["Website", "Referral", "LinkedIn", "Instagram", "Cold call", "Event", "Other"] },
+        { "key": "proposal_sent_on", "label": "Proposal sent on", "type": "date" },
+        { "key": "next_follow_up", "label": "Next follow-up", "type": "date" },
+        { "key": "stage", "label": "Stage", "type": "stage" },
+        { "key": "notes", "label": "Notes", "type": "textarea" }
+      ],
+      "pipeline": {
+        "stages": [
+          { "key": "new", "label": "New", "color": "blue" },
+          { "key": "discovery_call", "label": "Discovery call", "color": "teal" },
+          { "key": "proposal_sent", "label": "Proposal sent", "color": "purple" },
+          { "key": "negotiation", "label": "Negotiation", "color": "orange" },
+          { "key": "won", "label": "Won", "color": "green", "type": "won" },
+          { "key": "lost", "label": "Lost", "color": "red", "type": "lost" }
+        ]
+      },
+      "listColumns": ["name", "company", "service", "monthly_budget", "source", "next_follow_up", "stage"],
+      "cardFields": ["company", "monthly_budget"],
+      "defaultView": "kanban"
+    },
+    {
+      "key": "clients",
+      "label": "Client",
+      "pluralLabel": "Clients",
+      "icon": "🏢",
+      "primaryField": "company",
+      "fields": [
+        { "key": "company", "label": "Company", "type": "text", "required": true },
+        { "key": "contact_name", "label": "Contact person", "type": "text" },
+        { "key": "phone", "label": "Phone", "type": "phone" },
+        { "key": "email", "label": "Email", "type": "email" },
+        { "key": "website", "label": "Website", "type": "url" },
+        { "key": "industry", "label": "Industry", "type": "text" },
+        { "key": "client_since", "label": "Client since", "type": "date" },
+        { "key": "status", "label": "Status", "type": "select", "options": ["Active", "Paused", "Churned"], "default": "Active" }
+      ],
+      "listColumns": ["company", "contact_name", "phone", "industry", "client_since", "status"]
+    },
+    {
+      "key": "projects",
+      "label": "Project",
+      "pluralLabel": "Projects",
+      "icon": "📁",
+      "primaryField": "title",
+      "fields": [
+        { "key": "title", "label": "Project name", "type": "text", "required": true },
+        { "key": "client", "label": "Client", "type": "relation", "object": "clients", "required": true },
+        { "key": "type", "label": "Type", "type": "select", "options": ["Monthly retainer", "One-time project"], "default": "Monthly retainer" },
+        { "key": "service", "label": "Service", "type": "select", "options": ["SEO", "Social media", "Google Ads", "Meta Ads", "Website", "Content", "Branding", "Full package"] },
+        { "key": "monthly_fee", "label": "Monthly fee", "type": "currency" },
+        { "key": "start_date", "label": "Start date", "type": "date" },
+        { "key": "renewal_date", "label": "Renewal date", "type": "date" },
+        { "key": "report_due", "label": "Monthly report due", "type": "date" },
+        { "key": "status", "label": "Status", "type": "select", "options": ["Running", "On hold", "Completed"], "default": "Running" },
+        { "key": "scope", "label": "Scope of work", "type": "textarea" }
+      ],
+      "listColumns": ["title", "client", "type", "monthly_fee", "renewal_date", "status"]
+    },
+    {
+      "key": "deliverables",
+      "label": "Deliverable",
+      "pluralLabel": "Deliverables",
+      "icon": "✅",
+      "primaryField": "title",
+      "fields": [
+        { "key": "title", "label": "Deliverable", "type": "text", "required": true },
+        { "key": "project", "label": "Project", "type": "relation", "object": "projects", "required": true },
+        { "key": "due_date", "label": "Due date", "type": "date", "required": true },
+        { "key": "status", "label": "Status", "type": "select", "options": ["To do", "In progress", "Waiting for client", "Done"], "default": "To do" },
+        { "key": "link", "label": "File or link", "type": "url" }
+      ],
+      "listColumns": ["title", "project", "due_date", "status"]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "lead-first-response",
+      "name": "Reply to every new lead within 1 hour",
+      "trigger": { "type": "record.created", "object": "leads" },
+      "actions": [
+        { "type": "create_task", "title": "Call {{name}} from {{company}} ({{phone}})", "description": "Interested in {{service}}. Budget: {{monthly_budget}}.", "dueIn": "1h", "assignTo": "owner" },
+        { "type": "update_field", "field": "next_follow_up", "value": "{{today+2}}" }
+      ]
+    },
+    {
+      "id": "lead-proposal",
+      "name": "Prepare the proposal after discovery call",
+      "trigger": { "type": "stage.changed", "object": "leads", "to": "discovery_call" },
+      "actions": [
+        { "type": "create_task", "title": "Write and send proposal to {{name}} ({{company}})", "dueIn": "2d", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "lead-proposal-follow-up",
+      "name": "Follow up 3 days after sending the proposal",
+      "trigger": { "type": "stage.changed", "object": "leads", "to": "proposal_sent" },
+      "actions": [
+        { "type": "update_field", "field": "proposal_sent_on", "value": "{{today}}" },
+        { "type": "update_field", "field": "next_follow_up", "value": "{{today+3}}" },
+        { "type": "create_task", "title": "Ask {{name}} for feedback on the proposal", "dueIn": "3d", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "lead-won-onboarding",
+      "name": "Start onboarding when a lead is won",
+      "trigger": { "type": "stage.changed", "object": "leads", "to": "won" },
+      "actions": [
+        { "type": "create_task", "title": "Send agreement and collect first payment from {{company}}", "dueIn": "1d", "assignTo": "owner" },
+        { "type": "create_task", "title": "Schedule kickoff call and collect logins from {{company}}", "dueIn": "3d", "assignTo": "owner" },
+        { "type": "create_record", "object": "clients", "values": { "company": "{{company}}", "contact_name": "{{name}}", "phone": "{{phone}}", "email": "{{email}}", "client_since": "{{today}}", "status": "Active" } }
+      ]
+    },
+    {
+      "id": "lead-follow-up-due",
+      "name": "Follow-up reminder on the day",
+      "trigger": { "type": "date.reached", "object": "leads", "field": "next_follow_up", "offsetDays": 0 },
+      "conditions": [{ "field": "stage", "op": "not_in", "value": ["won", "lost"] }],
+      "actions": [
+        { "type": "create_task", "title": "Follow up with {{name}} ({{company}}) today", "dueIn": "4h", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "retainer-renewal",
+      "name": "Renewal reminder 10 days before retainer ends",
+      "trigger": { "type": "date.reached", "object": "projects", "field": "renewal_date", "offsetDays": -10 },
+      "conditions": [{ "field": "status", "op": "eq", "value": "Running" }],
+      "actions": [
+        { "type": "create_task", "title": "Discuss renewal of {{title}} with the client", "description": "Share last 3 months results and the new plan.", "dueIn": "1d", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "monthly-report",
+      "name": "Send the monthly report on time",
+      "trigger": { "type": "date.reached", "object": "projects", "field": "report_due", "offsetDays": -2 },
+      "conditions": [{ "field": "status", "op": "eq", "value": "Running" }],
+      "actions": [
+        { "type": "create_task", "title": "Prepare the monthly report for {{title}}", "dueIn": "2d", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "deliverable-due",
+      "name": "Remind the team before a deliverable is due",
+      "trigger": { "type": "date.reached", "object": "deliverables", "field": "due_date", "offsetDays": -1 },
+      "conditions": [{ "field": "status", "op": "neq", "value": "Done" }],
+      "actions": [
+        { "type": "create_task", "title": "Finish {{title}} - due tomorrow", "dueIn": "3h", "assignTo": "owner" }
+      ]
+    }
+  ],
+  "dashboard": [
+    { "type": "count", "label": "Open leads", "object": "leads", "filter": [{ "field": "stage", "op": "not_in", "value": ["won", "lost"] }] },
+    { "type": "sum", "label": "Monthly budget in pipeline", "object": "leads", "field": "monthly_budget", "filter": [{ "field": "stage", "op": "not_in", "value": ["won", "lost"] }] },
+    { "type": "sum", "label": "Monthly retainer income", "object": "projects", "field": "monthly_fee", "filter": [{ "field": "status", "op": "eq", "value": "Running" }] },
+    { "type": "count", "label": "Deliverables pending", "object": "deliverables", "filter": [{ "field": "status", "op": "neq", "value": "Done" }] },
+    { "type": "by_stage", "label": "Leads by stage", "object": "leads", "field": "monthly_budget" },
+    { "type": "group", "label": "Leads by service", "object": "leads", "field": "service" }
+  ],
+  "sampleData": {
+    "clients": [
+      { "_ref": "c1", "company": "Spice Route Restaurants", "contact_name": "Karthik Nair", "phone": "+91 98450 10101", "email": "karthik@spiceroute.example.com", "industry": "Restaurants", "client_since": "2026-06-01", "status": "Active" },
+      { "_ref": "c2", "company": "FitNation Gym", "contact_name": "Rohit Malhotra", "phone": "+91 98110 20202", "industry": "Fitness", "client_since": "2026-09-15", "status": "Active" },
+      { "_ref": "c3", "company": "Kalyani Jewellers", "contact_name": "Meera Kalyani", "phone": "+91 99400 30303", "industry": "Retail", "client_since": "2026-03-10", "status": "Active" }
+    ],
+    "projects": [
+      { "_ref": "pr1", "title": "Spice Route - Social media", "client": "@c1", "type": "Monthly retainer", "service": "Social media", "monthly_fee": 35000, "start_date": "2026-06-01", "renewal_date": "2026-12-08", "report_due": "2026-12-03", "status": "Running" },
+      { "_ref": "pr2", "title": "FitNation - Meta Ads", "client": "@c2", "type": "Monthly retainer", "service": "Meta Ads", "monthly_fee": 45000, "start_date": "2026-09-15", "renewal_date": "2026-12-15", "report_due": "2026-12-05", "status": "Running" },
+      { "_ref": "pr3", "title": "Kalyani - Website revamp", "client": "@c3", "type": "One-time project", "service": "Website", "monthly_fee": 120000, "start_date": "2026-11-01", "status": "Running" }
+    ],
+    "deliverables": [
+      { "title": "December content calendar", "project": "@pr1", "due_date": "2026-12-02", "status": "In progress" },
+      { "title": "10 Instagram reels", "project": "@pr1", "due_date": "2026-12-12", "status": "To do" },
+      { "title": "New ad creatives set", "project": "@pr2", "due_date": "2026-12-04", "status": "Waiting for client" },
+      { "title": "Homepage design approval", "project": "@pr3", "due_date": "2026-12-06", "status": "To do" }
+    ],
+    "leads": [
+      { "name": "Anita Desai", "company": "Desai Organics", "phone": "+91 98200 40404", "email": "anita@desaiorganics.example.com", "service": "SEO", "monthly_budget": 30000, "source": "Website", "stage": "new" },
+      { "name": "Sanjay Gupta", "company": "Gupta Coaching Classes", "phone": "+91 98100 50505", "service": "Google Ads", "monthly_budget": 50000, "source": "Referral", "stage": "discovery_call", "next_follow_up": "2026-12-02" },
+      { "name": "Farah Khan", "company": "Glow Salon", "phone": "+91 99000 60606", "service": "Social media", "monthly_budget": 25000, "source": "Instagram", "stage": "proposal_sent", "proposal_sent_on": "2026-11-27", "next_follow_up": "2026-11-30" },
+      { "name": "Vivek Menon", "company": "Menon Builders", "phone": "+91 94470 70707", "service": "Full package", "monthly_budget": 90000, "source": "LinkedIn", "stage": "negotiation", "next_follow_up": "2026-12-03" },
+      { "name": "Pooja Iyer", "company": "Iyer Sweets", "phone": "+91 98410 80808", "service": "Branding", "monthly_budget": 20000, "source": "Event", "stage": "lost" }
+    ]
+  }
+}

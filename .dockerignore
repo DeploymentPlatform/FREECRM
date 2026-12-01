@@ -1,0 +1,9 @@
+node_modules
+dist
+data
+.git
+._*
+.DS_Store
+*.log
+.github
+docs/screenshots

@@ -1,0 +1,67 @@
+{
+  "id": "blank",
+  "name": "Blank (start from scratch)",
+  "description": "A simple starting point with Contacts and Deals. Change everything in Settings.",
+  "category": "General",
+  "icon": "✨",
+  "version": 1,
+  "objects": [
+    {
+      "key": "contacts",
+      "label": "Contact",
+      "pluralLabel": "Contacts",
+      "icon": "👤",
+      "primaryField": "name",
+      "fields": [
+        { "key": "name", "label": "Name", "type": "text", "required": true },
+        { "key": "phone", "label": "Phone", "type": "phone" },
+        { "key": "email", "label": "Email", "type": "email" },
+        { "key": "company", "label": "Company", "type": "text" },
+        { "key": "source", "label": "Source", "type": "select", "options": ["Website", "Referral", "Walk-in", "Social media", "Other"] },
+        { "key": "notes", "label": "Notes", "type": "textarea" }
+      ],
+      "listColumns": ["name", "phone", "email", "company", "source"]
+    },
+    {
+      "key": "deals",
+      "label": "Deal",
+      "pluralLabel": "Deals",
+      "icon": "💼",
+      "primaryField": "title",
+      "fields": [
+        { "key": "title", "label": "Deal name", "type": "text", "required": true },
+        { "key": "contact", "label": "Contact", "type": "relation", "object": "contacts" },
+        { "key": "value", "label": "Value", "type": "currency" },
+        { "key": "expected_close", "label": "Expected close date", "type": "date" },
+        { "key": "stage", "label": "Stage", "type": "stage" }
+      ],
+      "pipeline": {
+        "stages": [
+          { "key": "new", "label": "New", "color": "blue" },
+          { "key": "qualified", "label": "Qualified", "color": "teal" },
+          { "key": "proposal", "label": "Proposal sent", "color": "yellow" },
+          { "key": "won", "label": "Won", "color": "green", "type": "won" },
+          { "key": "lost", "label": "Lost", "color": "red", "type": "lost" }
+        ]
+      },
+      "listColumns": ["title", "contact", "value", "expected_close", "stage"],
+      "defaultView": "kanban"
+    }
+  ],
+  "workflows": [
+    {
+      "id": "deal-new-followup",
+      "name": "Follow up on new deals",
+      "trigger": { "type": "record.created", "object": "deals" },
+      "actions": [
+        { "type": "create_task", "title": "Follow up on {{title}}", "dueIn": "1d", "assignTo": "owner" }
+      ]
+    }
+  ],
+  "dashboard": [
+    { "type": "count", "label": "Contacts", "object": "contacts" },
+    { "type": "count", "label": "Open deals", "object": "deals", "filter": [{ "field": "stage", "op": "not_in", "value": ["won", "lost"] }] },
+    { "type": "sum", "label": "Won value", "object": "deals", "field": "value", "filter": [{ "field": "stage", "op": "eq", "value": "won" }] },
+    { "type": "by_stage", "label": "Deals by stage", "object": "deals", "field": "value" }
+  ]
+}

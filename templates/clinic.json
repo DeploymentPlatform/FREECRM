@@ -1,0 +1,174 @@
+{
+  "id": "clinic",
+  "name": "Clinic / Doctor Practice",
+  "description": "Manage patients, appointments and bills for a general clinic. Reduce no-shows with reminders and never miss a follow-up visit.",
+  "category": "Healthcare",
+  "icon": "🩺",
+  "version": 1,
+  "currency": "INR",
+  "objects": [
+    {
+      "key": "patients",
+      "label": "Patient",
+      "pluralLabel": "Patients",
+      "icon": "🧑",
+      "primaryField": "name",
+      "fields": [
+        { "key": "name", "label": "Name", "type": "text", "required": true },
+        { "key": "phone", "label": "Phone", "type": "phone", "required": true },
+        { "key": "email", "label": "Email", "type": "email" },
+        { "key": "gender", "label": "Gender", "type": "select", "options": ["Male", "Female", "Other"] },
+        { "key": "date_of_birth", "label": "Date of birth", "type": "date" },
+        { "key": "blood_group", "label": "Blood group", "type": "select", "options": ["A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-"] },
+        { "key": "source", "label": "How did they find us", "type": "select", "options": ["Walk-in", "Referral", "Google", "Facebook", "Instagram", "Camp", "Other"] },
+        { "key": "doctor", "label": "Doctor", "type": "user" },
+        { "key": "main_complaint", "label": "Main complaint", "type": "text" },
+        { "key": "allergies", "label": "Allergies", "type": "text" },
+        { "key": "next_follow_up", "label": "Next follow-up", "type": "date" },
+        { "key": "stage", "label": "Stage", "type": "stage" },
+        { "key": "notes", "label": "Notes", "type": "textarea" }
+      ],
+      "pipeline": {
+        "stages": [
+          { "key": "enquiry", "label": "Enquiry", "color": "blue" },
+          { "key": "booked", "label": "Appointment booked", "color": "teal" },
+          { "key": "consulted", "label": "Consulted", "color": "purple" },
+          { "key": "under_treatment", "label": "Under treatment", "color": "orange" },
+          { "key": "recovered", "label": "Recovered", "color": "green", "type": "won" },
+          { "key": "dropped", "label": "Dropped off", "color": "red", "type": "lost" }
+        ]
+      },
+      "listColumns": ["name", "phone", "doctor", "main_complaint", "next_follow_up", "stage"],
+      "cardFields": ["phone", "main_complaint"],
+      "defaultView": "kanban"
+    },
+    {
+      "key": "appointments",
+      "label": "Appointment",
+      "pluralLabel": "Appointments",
+      "icon": "📅",
+      "primaryField": "patient",
+      "fields": [
+        { "key": "patient", "label": "Patient", "type": "relation", "object": "patients", "required": true },
+        { "key": "appointment_date", "label": "Appointment date", "type": "date", "required": true },
+        { "key": "time_slot", "label": "Time slot", "type": "select", "options": ["Morning", "Afternoon", "Evening"] },
+        { "key": "visit_type", "label": "Visit type", "type": "select", "options": ["First consultation", "Follow-up", "Check-up", "Lab report review", "Procedure"], "default": "First consultation" },
+        { "key": "doctor", "label": "Doctor", "type": "user" },
+        { "key": "status", "label": "Status", "type": "select", "options": ["Scheduled", "Completed", "Cancelled", "No-show"], "default": "Scheduled" },
+        { "key": "diagnosis", "label": "Diagnosis", "type": "text" },
+        { "key": "prescription", "label": "Prescription", "type": "textarea" },
+        { "key": "follow_up_days", "label": "Come back after (days)", "type": "number" }
+      ],
+      "listColumns": ["patient", "appointment_date", "time_slot", "visit_type", "doctor", "status"]
+    },
+    {
+      "key": "bills",
+      "label": "Bill",
+      "pluralLabel": "Bills",
+      "icon": "🧾",
+      "primaryField": "bill_no",
+      "fields": [
+        { "key": "bill_no", "label": "Bill number", "type": "text", "required": true },
+        { "key": "patient", "label": "Patient", "type": "relation", "object": "patients", "required": true },
+        { "key": "bill_date", "label": "Bill date", "type": "date" },
+        { "key": "amount", "label": "Amount", "type": "currency", "required": true },
+        { "key": "paid", "label": "Amount paid", "type": "currency" },
+        { "key": "payment_mode", "label": "Payment mode", "type": "select", "options": ["Cash", "UPI", "Card", "Insurance", "Pending"], "default": "Cash" },
+        { "key": "status", "label": "Status", "type": "select", "options": ["Paid", "Partly paid", "Unpaid"], "default": "Paid" },
+        { "key": "due_date", "label": "Pay by", "type": "date" }
+      ],
+      "listColumns": ["bill_no", "patient", "bill_date", "amount", "paid", "status"]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "enquiry-call",
+      "name": "Call every new enquiry within 1 hour",
+      "trigger": { "type": "record.created", "object": "patients" },
+      "conditions": [{ "field": "stage", "op": "eq", "value": "enquiry" }],
+      "actions": [
+        { "type": "create_task", "title": "Call {{name}} ({{phone}}) and book an appointment", "description": "Complaint: {{main_complaint}}. Source: {{source}}.", "dueIn": "1h", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "appointment-reminder",
+      "name": "Remind patient one day before the appointment",
+      "trigger": { "type": "date.reached", "object": "appointments", "field": "appointment_date", "offsetDays": -1 },
+      "conditions": [{ "field": "status", "op": "eq", "value": "Scheduled" }],
+      "actions": [
+        { "type": "create_task", "title": "Send reminder to {{patient}} for tomorrow's {{visit_type}} ({{time_slot}})", "dueIn": "3h", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "no-show-followup",
+      "name": "Call patients who missed the appointment",
+      "trigger": { "type": "record.updated", "object": "appointments", "field": "status", "to": "No-show" },
+      "actions": [
+        { "type": "create_task", "title": "{{patient}} missed the appointment. Call and offer a new slot", "dueIn": "1d", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "completed-follow-up",
+      "name": "Check on the patient after the visit",
+      "trigger": { "type": "record.updated", "object": "appointments", "field": "status", "to": "Completed" },
+      "conditions": [{ "field": "follow_up_days", "op": "not_empty" }],
+      "actions": [
+        { "type": "create_task", "title": "Ask {{patient}} how they feel after treatment for {{diagnosis}}", "dueIn": "2d", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "follow-up-due",
+      "name": "Follow-up visit reminder on the day",
+      "trigger": { "type": "date.reached", "object": "patients", "field": "next_follow_up", "offsetDays": 0 },
+      "conditions": [{ "field": "stage", "op": "not_in", "value": ["recovered", "dropped"] }],
+      "actions": [
+        { "type": "create_task", "title": "Follow-up due today: call {{name}} to confirm visit", "dueIn": "4h", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "patient-birthday",
+      "name": "Birthday wish for patients",
+      "trigger": { "type": "date.reached", "object": "patients", "field": "date_of_birth", "offsetDays": 0, "yearly": true },
+      "actions": [
+        { "type": "create_task", "title": "Send birthday wishes to {{name}}", "dueIn": "4h", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "bill-due-reminder",
+      "name": "Reminder for unpaid bills",
+      "trigger": { "type": "date.reached", "object": "bills", "field": "due_date", "offsetDays": 0 },
+      "conditions": [{ "field": "status", "op": "neq", "value": "Paid" }],
+      "actions": [
+        { "type": "create_task", "title": "Collect pending payment for bill {{bill_no}} from {{patient}}", "dueIn": "1d", "assignTo": "owner" }
+      ]
+    }
+  ],
+  "dashboard": [
+    { "type": "count", "label": "Active patients", "object": "patients", "filter": [{ "field": "stage", "op": "not_in", "value": ["recovered", "dropped"] }] },
+    { "type": "count", "label": "Upcoming appointments", "object": "appointments", "filter": [{ "field": "status", "op": "eq", "value": "Scheduled" }, { "field": "appointment_date", "op": "gte", "value": "{{today}}" }] },
+    { "type": "sum", "label": "Total billed", "object": "bills", "field": "amount" },
+    { "type": "sum", "label": "Amount collected", "object": "bills", "field": "paid" },
+    { "type": "by_stage", "label": "Patients by stage", "object": "patients" },
+    { "type": "group", "label": "Patients by source", "object": "patients", "field": "source" }
+  ],
+  "sampleData": {
+    "patients": [
+      { "_ref": "p1", "name": "Ramesh Iyer", "phone": "+91 98450 10001", "gender": "Male", "date_of_birth": "1968-12-02", "blood_group": "B+", "source": "Referral", "main_complaint": "Diabetes check-up", "next_follow_up": "2026-12-14", "stage": "under_treatment" },
+      { "_ref": "p2", "name": "Sunita Verma", "phone": "+91 98450 10002", "gender": "Female", "date_of_birth": "1990-03-18", "source": "Google", "main_complaint": "Fever and cough", "stage": "consulted" },
+      { "_ref": "p3", "name": "Aarav Mehta", "phone": "+91 98450 10003", "gender": "Male", "date_of_birth": "2018-07-09", "source": "Walk-in", "main_complaint": "Child vaccination", "stage": "booked" },
+      { "_ref": "p4", "name": "Lakshmi Nair", "phone": "+91 98450 10004", "gender": "Female", "date_of_birth": "1975-11-30", "allergies": "Penicillin", "source": "Facebook", "main_complaint": "Back pain", "stage": "enquiry" },
+      { "_ref": "p5", "name": "Imran Sheikh", "phone": "+91 98450 10005", "gender": "Male", "source": "Camp", "main_complaint": "Blood pressure", "stage": "recovered" }
+    ],
+    "appointments": [
+      { "patient": "@p1", "appointment_date": "2026-12-14", "time_slot": "Morning", "visit_type": "Follow-up", "status": "Scheduled" },
+      { "patient": "@p3", "appointment_date": "2026-12-02", "time_slot": "Evening", "visit_type": "First consultation", "status": "Scheduled" },
+      { "patient": "@p2", "appointment_date": "2026-11-28", "time_slot": "Morning", "visit_type": "First consultation", "status": "Completed", "diagnosis": "Viral fever", "prescription": "Paracetamol 500mg, rest, fluids", "follow_up_days": 5 },
+      { "patient": "@p4", "appointment_date": "2026-12-04", "time_slot": "Afternoon", "visit_type": "First consultation", "status": "Scheduled" }
+    ],
+    "bills": [
+      { "bill_no": "INV-1001", "patient": "@p2", "bill_date": "2026-11-28", "amount": 500, "paid": 500, "payment_mode": "UPI", "status": "Paid" },
+      { "bill_no": "INV-1002", "patient": "@p1", "bill_date": "2026-11-20", "amount": 1800, "paid": 800, "payment_mode": "Cash", "status": "Partly paid", "due_date": "2026-12-14" },
+      { "bill_no": "INV-1003", "patient": "@p5", "bill_date": "2026-11-10", "amount": 600, "paid": 600, "payment_mode": "Cash", "status": "Paid" }
+    ]
+  }
+}

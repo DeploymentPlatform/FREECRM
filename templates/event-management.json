@@ -1,0 +1,206 @@
+{
+  "id": "event-management",
+  "name": "Event Management & Wedding Planner",
+  "description": "Handle event enquiries, bookings, vendors and payments. Get reminders before every event so nothing is missed.",
+  "category": "Events",
+  "icon": "🎉",
+  "version": 1,
+  "currency": "INR",
+  "objects": [
+    {
+      "key": "enquiries",
+      "label": "Event enquiry",
+      "pluralLabel": "Event enquiries",
+      "icon": "💌",
+      "primaryField": "name",
+      "fields": [
+        { "key": "name", "label": "Client name", "type": "text", "required": true },
+        { "key": "phone", "label": "Phone", "type": "phone", "required": true },
+        { "key": "email", "label": "Email", "type": "email" },
+        { "key": "event_type", "label": "Event type", "type": "select", "options": ["Wedding", "Engagement", "Birthday", "Corporate event", "Reception", "Anniversary", "Baby shower", "Other"] },
+        { "key": "event_date", "label": "Planned event date", "type": "date" },
+        { "key": "guests", "label": "Expected guests", "type": "number" },
+        { "key": "budget", "label": "Budget", "type": "currency" },
+        { "key": "city", "label": "City or venue area", "type": "text" },
+        { "key": "source", "label": "Source", "type": "select", "options": ["Instagram", "Website", "Referral", "Wedding fair", "Venue tie-up", "Walk-in", "Other"] },
+        { "key": "next_follow_up", "label": "Next follow-up", "type": "date" },
+        { "key": "stage", "label": "Stage", "type": "stage" },
+        { "key": "requirements", "label": "Requirements", "type": "textarea" }
+      ],
+      "pipeline": {
+        "stages": [
+          { "key": "new", "label": "New enquiry", "color": "blue" },
+          { "key": "meeting", "label": "Meeting done", "color": "teal" },
+          { "key": "proposal", "label": "Proposal sent", "color": "purple" },
+          { "key": "negotiation", "label": "Negotiation", "color": "orange" },
+          { "key": "booked", "label": "Booked", "color": "green", "type": "won" },
+          { "key": "lost", "label": "Lost", "color": "red", "type": "lost" }
+        ]
+      },
+      "listColumns": ["name", "phone", "event_type", "event_date", "guests", "budget", "next_follow_up", "stage"],
+      "cardFields": ["event_type", "event_date"],
+      "defaultView": "kanban"
+    },
+    {
+      "key": "events",
+      "label": "Event",
+      "pluralLabel": "Events",
+      "icon": "🎊",
+      "primaryField": "title",
+      "fields": [
+        { "key": "title", "label": "Event name", "type": "text", "required": true },
+        { "key": "enquiry", "label": "Client enquiry", "type": "relation", "object": "enquiries" },
+        { "key": "event_type", "label": "Event type", "type": "select", "options": ["Wedding", "Engagement", "Birthday", "Corporate event", "Reception", "Anniversary", "Baby shower", "Other"] },
+        { "key": "event_date", "label": "Event date", "type": "date", "required": true },
+        { "key": "venue", "label": "Venue", "type": "text" },
+        { "key": "guests", "label": "Guests", "type": "number" },
+        { "key": "package_amount", "label": "Package amount", "type": "currency" },
+        { "key": "advance_received", "label": "Advance received", "type": "currency" },
+        { "key": "balance_due_date", "label": "Balance due date", "type": "date" },
+        { "key": "status", "label": "Status", "type": "select", "options": ["Planning", "Confirmed", "Completed", "Cancelled"], "default": "Planning" },
+        { "key": "checklist_notes", "label": "Plan and checklist", "type": "textarea" }
+      ],
+      "listColumns": ["title", "event_type", "event_date", "venue", "package_amount", "status"]
+    },
+    {
+      "key": "vendors",
+      "label": "Vendor",
+      "pluralLabel": "Vendors",
+      "icon": "🧑‍🍳",
+      "primaryField": "name",
+      "fields": [
+        { "key": "name", "label": "Vendor name", "type": "text", "required": true },
+        { "key": "category", "label": "Category", "type": "select", "options": ["Caterer", "Decorator", "Photographer", "Videographer", "DJ or band", "Makeup artist", "Venue", "Florist", "Mehendi", "Transport", "Other"] },
+        { "key": "phone", "label": "Phone", "type": "phone" },
+        { "key": "city", "label": "City", "type": "text" },
+        { "key": "rating", "label": "Rating", "type": "select", "options": ["5 - Excellent", "4 - Good", "3 - Average", "2 - Poor"] },
+        { "key": "typical_rate", "label": "Typical rate", "type": "currency" }
+      ],
+      "listColumns": ["name", "category", "phone", "city", "rating", "typical_rate"]
+    },
+    {
+      "key": "payments",
+      "label": "Payment",
+      "pluralLabel": "Payments",
+      "icon": "💰",
+      "primaryField": "description",
+      "fields": [
+        { "key": "description", "label": "Description", "type": "text", "required": true },
+        { "key": "event", "label": "Event", "type": "relation", "object": "events", "required": true },
+        { "key": "vendor", "label": "Vendor (if paying one)", "type": "relation", "object": "vendors" },
+        { "key": "direction", "label": "Type", "type": "select", "options": ["Received from client", "Paid to vendor"], "default": "Received from client" },
+        { "key": "amount", "label": "Amount", "type": "currency", "required": true },
+        { "key": "due_date", "label": "Due date", "type": "date" },
+        { "key": "status", "label": "Status", "type": "select", "options": ["Pending", "Paid", "Overdue"], "default": "Pending" }
+      ],
+      "listColumns": ["description", "event", "direction", "amount", "due_date", "status"]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "enquiry-first-call",
+      "name": "Call every new enquiry within 1 hour",
+      "trigger": { "type": "record.created", "object": "enquiries" },
+      "actions": [
+        { "type": "create_task", "title": "Call {{name}} ({{phone}}) about the {{event_type}}", "description": "Date: {{event_date}}. Guests: {{guests}}. Budget: {{budget}}.", "dueIn": "1h", "assignTo": "owner" },
+        { "type": "update_field", "field": "next_follow_up", "value": "{{today+2}}" }
+      ]
+    },
+    {
+      "id": "enquiry-proposal",
+      "name": "Send the proposal after the meeting",
+      "trigger": { "type": "stage.changed", "object": "enquiries", "to": "meeting" },
+      "actions": [
+        { "type": "create_task", "title": "Send package proposal and mood board to {{name}}", "dueIn": "2d", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "enquiry-proposal-follow-up",
+      "name": "Follow up after the proposal",
+      "trigger": { "type": "stage.changed", "object": "enquiries", "to": "proposal" },
+      "actions": [
+        { "type": "update_field", "field": "next_follow_up", "value": "{{today+3}}" },
+        { "type": "create_task", "title": "Ask {{name}} for feedback on the proposal", "dueIn": "3d", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "enquiry-booked",
+      "name": "Booking steps when an event is booked",
+      "trigger": { "type": "stage.changed", "object": "enquiries", "to": "booked" },
+      "actions": [
+        { "type": "create_task", "title": "Collect advance and sign contract with {{name}}", "dueIn": "1d", "assignTo": "owner" },
+        { "type": "create_task", "title": "Book vendors for {{name}}'s {{event_type}} on {{event_date}}", "dueIn": "3d", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "enquiry-follow-up-due",
+      "name": "Follow-up reminder on the day",
+      "trigger": { "type": "date.reached", "object": "enquiries", "field": "next_follow_up", "offsetDays": 0 },
+      "conditions": [{ "field": "stage", "op": "not_in", "value": ["booked", "lost"] }],
+      "actions": [
+        { "type": "create_task", "title": "Follow up with {{name}} today", "dueIn": "4h", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "event-week-before",
+      "name": "Final planning one week before the event",
+      "trigger": { "type": "date.reached", "object": "events", "field": "event_date", "offsetDays": -7 },
+      "conditions": [{ "field": "status", "op": "in", "value": ["Planning", "Confirmed"] }],
+      "actions": [
+        { "type": "create_task", "title": "Reconfirm all vendors and final guest count for {{title}}", "dueIn": "1d", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "event-day-before",
+      "name": "Event day-before checklist",
+      "trigger": { "type": "date.reached", "object": "events", "field": "event_date", "offsetDays": -1 },
+      "conditions": [{ "field": "status", "op": "in", "value": ["Planning", "Confirmed"] }],
+      "actions": [
+        { "type": "create_task", "title": "Final walkthrough at {{venue}} and brief the team for {{title}}", "dueIn": "4h", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "event-balance-due",
+      "name": "Balance payment reminder",
+      "trigger": { "type": "date.reached", "object": "events", "field": "balance_due_date", "offsetDays": -3 },
+      "conditions": [{ "field": "status", "op": "in", "value": ["Planning", "Confirmed"] }],
+      "actions": [
+        { "type": "create_task", "title": "Collect balance payment for {{title}}", "dueIn": "1d", "assignTo": "owner" }
+      ]
+    }
+  ],
+  "dashboard": [
+    { "type": "count", "label": "Open enquiries", "object": "enquiries", "filter": [{ "field": "stage", "op": "not_in", "value": ["booked", "lost"] }] },
+    { "type": "sum", "label": "Open enquiry budget", "object": "enquiries", "field": "budget", "filter": [{ "field": "stage", "op": "not_in", "value": ["booked", "lost"] }] },
+    { "type": "count", "label": "Upcoming events", "object": "events", "filter": [{ "field": "status", "op": "in", "value": ["Planning", "Confirmed"] }, { "field": "event_date", "op": "gte", "value": "{{today}}" }] },
+    { "type": "sum", "label": "Payments pending", "object": "payments", "field": "amount", "filter": [{ "field": "status", "op": "neq", "value": "Paid" }] },
+    { "type": "by_stage", "label": "Enquiries by stage", "object": "enquiries", "field": "budget" },
+    { "type": "group", "label": "Enquiries by event type", "object": "enquiries", "field": "event_type" }
+  ],
+  "sampleData": {
+    "vendors": [
+      { "_ref": "v1", "name": "Royal Feast Caterers", "category": "Caterer", "phone": "+91 98480 11011", "city": "Hyderabad", "rating": "5 - Excellent", "typical_rate": 900 },
+      { "_ref": "v2", "name": "Petal and Pearl Decor", "category": "Decorator", "phone": "+91 98490 22022", "city": "Hyderabad", "rating": "4 - Good", "typical_rate": 250000 },
+      { "_ref": "v3", "name": "Frame Story Photography", "category": "Photographer", "phone": "+91 99890 33033", "city": "Hyderabad", "rating": "5 - Excellent", "typical_rate": 120000 },
+      { "_ref": "v4", "name": "DJ Rahul Beats", "category": "DJ or band", "phone": "+91 90000 44044", "city": "Hyderabad", "rating": "4 - Good", "typical_rate": 45000 }
+    ],
+    "enquiries": [
+      { "_ref": "e1", "name": "Siddharth and Aarti", "phone": "+91 98490 55055", "email": "aarti@example.com", "event_type": "Wedding", "event_date": "2027-02-14", "guests": 450, "budget": 2500000, "city": "Hyderabad", "source": "Wedding fair", "stage": "booked" },
+      { "name": "Kiran Reddy", "phone": "+91 98850 66066", "event_type": "Engagement", "event_date": "2027-01-10", "guests": 200, "budget": 800000, "city": "Hyderabad", "source": "Instagram", "stage": "proposal", "next_follow_up": "2026-12-01" },
+      { "name": "TechNova Pvt Ltd", "phone": "+91 98100 77077", "event_type": "Corporate event", "event_date": "2027-01-28", "guests": 300, "budget": 1500000, "city": "Hyderabad", "source": "Referral", "stage": "meeting", "next_follow_up": "2026-12-03" },
+      { "name": "Fatima Sheikh", "phone": "+91 99080 88088", "event_type": "Birthday", "event_date": "2026-12-19", "guests": 80, "budget": 250000, "city": "Hyderabad", "source": "Website", "stage": "new" },
+      { "name": "Mohan Rao", "phone": "+91 98490 99099", "event_type": "Reception", "event_date": "2027-03-05", "guests": 600, "budget": 3000000, "city": "Secunderabad", "source": "Venue tie-up", "stage": "negotiation", "next_follow_up": "2026-11-30" }
+    ],
+    "events": [
+      { "_ref": "ev1", "title": "Siddharth and Aarti Wedding", "enquiry": "@e1", "event_type": "Wedding", "event_date": "2027-02-14", "venue": "Taj Falaknuma Lawns", "guests": 450, "package_amount": 2400000, "advance_received": 700000, "balance_due_date": "2027-02-01", "status": "Confirmed" },
+      { "_ref": "ev2", "title": "Verma Anniversary Dinner", "event_type": "Anniversary", "event_date": "2026-12-06", "venue": "Hotel Marigold Banquet", "guests": 120, "package_amount": 380000, "advance_received": 150000, "balance_due_date": "2026-12-03", "status": "Confirmed" },
+      { "_ref": "ev3", "title": "Startup Meetup Hyderabad", "event_type": "Corporate event", "event_date": "2026-12-12", "venue": "HITEC City Convention Hall", "guests": 250, "package_amount": 650000, "advance_received": 200000, "balance_due_date": "2026-12-08", "status": "Planning" }
+    ],
+    "payments": [
+      { "description": "Advance from Siddharth and Aarti", "event": "@ev1", "direction": "Received from client", "amount": 700000, "due_date": "2026-11-15", "status": "Paid" },
+      { "description": "Caterer advance - Verma dinner", "event": "@ev2", "vendor": "@v1", "direction": "Paid to vendor", "amount": 60000, "due_date": "2026-12-01", "status": "Pending" },
+      { "description": "Balance from Verma family", "event": "@ev2", "direction": "Received from client", "amount": 230000, "due_date": "2026-12-03", "status": "Pending" },
+      { "description": "Decor advance - Startup Meetup", "event": "@ev3", "vendor": "@v2", "direction": "Paid to vendor", "amount": 80000, "due_date": "2026-11-28", "status": "Overdue" }
+    ]
+  }
+}

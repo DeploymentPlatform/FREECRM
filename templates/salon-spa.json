@@ -1,0 +1,203 @@
+{
+  "id": "salon-spa",
+  "name": "Salon & Spa",
+  "description": "Keep client details, appointments, services and prepaid packages in one place. Send birthday offers and rebooking reminders automatically.",
+  "category": "Beauty",
+  "icon": "💇",
+  "version": 1,
+  "currency": "INR",
+  "objects": [
+    {
+      "key": "appointments",
+      "label": "Appointment",
+      "pluralLabel": "Appointments",
+      "icon": "📅",
+      "primaryField": "client",
+      "fields": [
+        { "key": "client", "label": "Client", "type": "relation", "object": "clients", "required": true },
+        { "key": "service", "label": "Service", "type": "relation", "object": "services" },
+        { "key": "appointment_date", "label": "Date", "type": "date", "required": true },
+        { "key": "appointment_time", "label": "Time", "type": "select", "options": ["10:00 AM", "11:00 AM", "12:00 PM", "1:00 PM", "2:00 PM", "3:00 PM", "4:00 PM", "5:00 PM", "6:00 PM", "7:00 PM"] },
+        { "key": "stylist", "label": "Stylist / therapist", "type": "user" },
+        { "key": "amount", "label": "Bill amount", "type": "currency" },
+        { "key": "booked_via", "label": "Booked via", "type": "select", "options": ["Phone", "WhatsApp", "Walk-in", "Instagram", "Website"] },
+        { "key": "rebook_date", "label": "Suggest next visit on", "type": "date" },
+        { "key": "stage", "label": "Stage", "type": "stage" },
+        { "key": "notes", "label": "Notes", "type": "textarea" }
+      ],
+      "pipeline": {
+        "stages": [
+          { "key": "requested", "label": "Requested", "color": "blue" },
+          { "key": "confirmed", "label": "Confirmed", "color": "teal" },
+          { "key": "arrived", "label": "Arrived", "color": "purple" },
+          { "key": "in_service", "label": "In service", "color": "orange" },
+          { "key": "completed", "label": "Completed", "color": "green", "type": "won" },
+          { "key": "cancelled", "label": "Cancelled / no-show", "color": "red", "type": "lost" }
+        ]
+      },
+      "listColumns": ["client", "service", "appointment_date", "appointment_time", "stylist", "amount", "stage"],
+      "cardFields": ["service", "appointment_time"],
+      "defaultView": "kanban"
+    },
+    {
+      "key": "clients",
+      "label": "Client",
+      "pluralLabel": "Clients",
+      "icon": "💁",
+      "primaryField": "name",
+      "fields": [
+        { "key": "name", "label": "Name", "type": "text", "required": true },
+        { "key": "phone", "label": "Phone", "type": "phone", "required": true },
+        { "key": "email", "label": "Email", "type": "email" },
+        { "key": "date_of_birth", "label": "Birthday", "type": "date" },
+        { "key": "anniversary", "label": "Anniversary", "type": "date" },
+        { "key": "gender", "label": "Gender", "type": "select", "options": ["Female", "Male", "Other"] },
+        { "key": "source", "label": "Source", "type": "select", "options": ["Walk-in", "Referral", "Instagram", "Facebook", "Google", "Other"] },
+        { "key": "preferences", "label": "Preferences / allergies", "type": "text" },
+        { "key": "last_visit", "label": "Last visit", "type": "date" },
+        { "key": "rebook_reminder", "label": "Rebook reminder date", "type": "date" },
+        { "key": "membership", "label": "Membership", "type": "select", "options": ["None", "Silver", "Gold", "Platinum"], "default": "None" }
+      ],
+      "listColumns": ["name", "phone", "membership", "last_visit", "rebook_reminder"]
+    },
+    {
+      "key": "services",
+      "label": "Service",
+      "pluralLabel": "Services",
+      "icon": "✂️",
+      "primaryField": "name",
+      "fields": [
+        { "key": "name", "label": "Service name", "type": "text", "required": true },
+        { "key": "category", "label": "Category", "type": "select", "options": ["Hair", "Skin / facial", "Nails", "Makeup", "Massage / spa", "Waxing", "Bridal", "Package"] },
+        { "key": "price", "label": "Price", "type": "currency" },
+        { "key": "duration_min", "label": "Duration (minutes)", "type": "number" },
+        { "key": "repeat_after_days", "label": "Usually repeated after (days)", "type": "number" },
+        { "key": "active", "label": "Available", "type": "checkbox", "default": true }
+      ],
+      "listColumns": ["name", "category", "price", "duration_min", "active"]
+    },
+    {
+      "key": "packages",
+      "label": "Package",
+      "pluralLabel": "Packages",
+      "icon": "🎁",
+      "primaryField": "name",
+      "fields": [
+        { "key": "name", "label": "Package name", "type": "text", "required": true },
+        { "key": "client", "label": "Client", "type": "relation", "object": "clients", "required": true },
+        { "key": "price", "label": "Price", "type": "currency" },
+        { "key": "total_sessions", "label": "Total sessions", "type": "number" },
+        { "key": "used_sessions", "label": "Sessions used", "type": "number" },
+        { "key": "purchased_on", "label": "Purchased on", "type": "date" },
+        { "key": "valid_till", "label": "Valid till", "type": "date" },
+        { "key": "status", "label": "Status", "type": "select", "options": ["Active", "Completed", "Expired"], "default": "Active" }
+      ],
+      "listColumns": ["name", "client", "total_sessions", "used_sessions", "valid_till", "status"]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "request-confirm",
+      "name": "Confirm every new appointment request",
+      "trigger": { "type": "record.created", "object": "appointments" },
+      "conditions": [{ "field": "stage", "op": "eq", "value": "requested" }],
+      "actions": [
+        { "type": "create_task", "title": "Confirm {{appointment_date}} {{appointment_time}} slot with {{client}}", "dueIn": "1h", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "appointment-reminder",
+      "name": "Remind client one day before the appointment",
+      "trigger": { "type": "date.reached", "object": "appointments", "field": "appointment_date", "offsetDays": -1 },
+      "conditions": [{ "field": "stage", "op": "in", "value": ["requested", "confirmed"] }],
+      "actions": [
+        { "type": "create_task", "title": "Send reminder to {{client}} for tomorrow at {{appointment_time}}", "dueIn": "3h", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "after-service",
+      "name": "Thank the client after the service",
+      "trigger": { "type": "stage.changed", "object": "appointments", "to": "completed" },
+      "actions": [
+        { "type": "create_task", "title": "Send thanks and ask {{client}} for a Google review", "dueIn": "1d", "assignTo": "owner" },
+        { "type": "update_field", "field": "rebook_date", "value": "{{today+30}}" }
+      ]
+    },
+    {
+      "id": "rebook-reminder",
+      "name": "Rebooking reminder",
+      "trigger": { "type": "date.reached", "object": "appointments", "field": "rebook_date", "offsetDays": 0 },
+      "conditions": [{ "field": "stage", "op": "eq", "value": "completed" }],
+      "actions": [
+        { "type": "create_task", "title": "Time for {{client}} to visit again. Call or message to rebook", "dueIn": "1d", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "no-show",
+      "name": "Win back cancelled or no-show clients",
+      "trigger": { "type": "stage.changed", "object": "appointments", "to": "cancelled" },
+      "actions": [
+        { "type": "create_task", "title": "Call {{client}} and offer another slot", "dueIn": "1d", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "client-birthday",
+      "name": "Birthday offer for clients",
+      "trigger": { "type": "date.reached", "object": "clients", "field": "date_of_birth", "offsetDays": 0, "yearly": true },
+      "actions": [
+        { "type": "create_task", "title": "Send birthday wishes with a special offer to {{name}}", "dueIn": "4h", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "client-anniversary",
+      "name": "Anniversary wish for clients",
+      "trigger": { "type": "date.reached", "object": "clients", "field": "anniversary", "offsetDays": 0, "yearly": true },
+      "actions": [
+        { "type": "create_task", "title": "Wish {{name}} a happy anniversary and offer a couple spa deal", "dueIn": "4h", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "package-expiry",
+      "name": "Package expiry reminder 7 days before",
+      "trigger": { "type": "date.reached", "object": "packages", "field": "valid_till", "offsetDays": -7 },
+      "conditions": [{ "field": "status", "op": "eq", "value": "Active" }],
+      "actions": [
+        { "type": "create_task", "title": "{{client}}'s package {{name}} expires on {{valid_till}}. Remind them to use the sessions", "dueIn": "1d", "assignTo": "owner" }
+      ]
+    }
+  ],
+  "dashboard": [
+    { "type": "count", "label": "Upcoming appointments", "object": "appointments", "filter": [{ "field": "stage", "op": "in", "value": ["requested", "confirmed"] }, { "field": "appointment_date", "op": "gte", "value": "{{today}}" }] },
+    { "type": "count", "label": "Total clients", "object": "clients" },
+    { "type": "sum", "label": "Revenue from services", "object": "appointments", "field": "amount", "filter": [{ "field": "stage", "op": "eq", "value": "completed" }] },
+    { "type": "sum", "label": "Package sales", "object": "packages", "field": "price" },
+    { "type": "by_stage", "label": "Appointments by stage", "object": "appointments", "field": "amount" },
+    { "type": "group", "label": "Services by category", "object": "services", "field": "category" }
+  ],
+  "sampleData": {
+    "services": [
+      { "_ref": "s1", "name": "Haircut and styling", "category": "Hair", "price": 600, "duration_min": 45, "repeat_after_days": 45, "active": true },
+      { "_ref": "s2", "name": "Gold facial", "category": "Skin / facial", "price": 1800, "duration_min": 60, "repeat_after_days": 30, "active": true },
+      { "_ref": "s3", "name": "Full body massage", "category": "Massage / spa", "price": 2500, "duration_min": 60, "repeat_after_days": 30, "active": true },
+      { "_ref": "s4", "name": "Bridal makeup", "category": "Bridal", "price": 25000, "duration_min": 180, "active": true }
+    ],
+    "clients": [
+      { "_ref": "c1", "name": "Shruti Agarwal", "phone": "+91 98765 80001", "date_of_birth": "1993-12-04", "gender": "Female", "source": "Instagram", "last_visit": "2026-11-22", "membership": "Gold" },
+      { "_ref": "c2", "name": "Meghna Pillai", "phone": "+91 98765 80002", "date_of_birth": "1988-08-16", "anniversary": "2015-12-10", "gender": "Female", "source": "Referral", "preferences": "Allergic to ammonia colour", "membership": "Silver" },
+      { "_ref": "c3", "name": "Rohan Kulkarni", "phone": "+91 98765 80003", "gender": "Male", "source": "Walk-in", "last_visit": "2026-10-15", "membership": "None" },
+      { "_ref": "c4", "name": "Aisha Siddiqui", "phone": "+91 98765 80004", "date_of_birth": "1997-01-27", "gender": "Female", "source": "Google", "membership": "None" }
+    ],
+    "packages": [
+      { "name": "Facial 6 + 1 free", "client": "@c1", "price": 9000, "total_sessions": 7, "used_sessions": 3, "purchased_on": "2026-09-10", "valid_till": "2026-12-07", "status": "Active" },
+      { "name": "Hair spa 4 sessions", "client": "@c2", "price": 5600, "total_sessions": 4, "used_sessions": 4, "purchased_on": "2026-06-01", "valid_till": "2026-11-30", "status": "Completed" },
+      { "name": "Massage 3 sessions", "client": "@c4", "price": 6500, "total_sessions": 3, "used_sessions": 0, "purchased_on": "2026-11-25", "valid_till": "2027-02-25", "status": "Active" }
+    ],
+    "appointments": [
+      { "client": "@c1", "service": "@s2", "appointment_date": "2026-12-02", "appointment_time": "4:00 PM", "amount": 1800, "booked_via": "WhatsApp", "stage": "confirmed" },
+      { "client": "@c2", "service": "@s1", "appointment_date": "2026-12-01", "appointment_time": "11:00 AM", "amount": 600, "booked_via": "Phone", "stage": "requested" },
+      { "client": "@c3", "service": "@s1", "appointment_date": "2026-11-30", "appointment_time": "6:00 PM", "amount": 600, "booked_via": "Walk-in", "stage": "arrived" },
+      { "client": "@c1", "service": "@s2", "appointment_date": "2026-11-22", "appointment_time": "3:00 PM", "amount": 1800, "booked_via": "Instagram", "stage": "completed", "rebook_date": "2026-12-22" },
+      { "client": "@c4", "service": "@s3", "appointment_date": "2026-11-26", "appointment_time": "2:00 PM", "amount": 2500, "booked_via": "WhatsApp", "stage": "cancelled" }
+    ]
+  }
+}

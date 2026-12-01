@@ -1,0 +1,161 @@
+{
+  "id": "real-estate",
+  "name": "Real Estate Agency",
+  "description": "Track buyer and tenant leads, property listings and site visits. Never miss a follow-up.",
+  "category": "Property",
+  "icon": "🏠",
+  "version": 1,
+  "currency": "INR",
+  "objects": [
+    {
+      "key": "leads",
+      "label": "Lead",
+      "pluralLabel": "Leads",
+      "icon": "👤",
+      "primaryField": "name",
+      "fields": [
+        { "key": "name", "label": "Name", "type": "text", "required": true },
+        { "key": "phone", "label": "Phone", "type": "phone", "required": true },
+        { "key": "email", "label": "Email", "type": "email" },
+        { "key": "looking_for", "label": "Looking to", "type": "select", "options": ["Buy", "Rent", "Sell", "Lease out"] },
+        { "key": "property_type", "label": "Property type", "type": "select", "options": ["Apartment", "Villa", "Independent house", "Plot", "Commercial"] },
+        { "key": "budget", "label": "Budget", "type": "currency" },
+        { "key": "preferred_location", "label": "Preferred location", "type": "text" },
+        { "key": "source", "label": "Source", "type": "select", "options": ["Website", "Walk-in", "Referral", "Property portal", "Facebook", "Instagram", "Hoarding", "Other"] },
+        { "key": "interested_property", "label": "Interested property", "type": "relation", "object": "properties" },
+        { "key": "next_follow_up", "label": "Next follow-up", "type": "date" },
+        { "key": "stage", "label": "Stage", "type": "stage" },
+        { "key": "requirements", "label": "Requirements", "type": "textarea" }
+      ],
+      "pipeline": {
+        "stages": [
+          { "key": "new", "label": "New", "color": "blue" },
+          { "key": "contacted", "label": "Contacted", "color": "teal" },
+          { "key": "site_visit", "label": "Site visit", "color": "purple" },
+          { "key": "negotiation", "label": "Negotiation", "color": "orange" },
+          { "key": "booked", "label": "Booked", "color": "green", "type": "won" },
+          { "key": "lost", "label": "Lost", "color": "red", "type": "lost" }
+        ]
+      },
+      "listColumns": ["name", "phone", "looking_for", "budget", "source", "next_follow_up", "stage"],
+      "cardFields": ["budget", "preferred_location"],
+      "defaultView": "kanban"
+    },
+    {
+      "key": "properties",
+      "label": "Property",
+      "pluralLabel": "Properties",
+      "icon": "🏢",
+      "primaryField": "title",
+      "fields": [
+        { "key": "title", "label": "Property name", "type": "text", "required": true },
+        { "key": "listing_type", "label": "For", "type": "select", "options": ["Sale", "Rent"], "default": "Sale" },
+        { "key": "property_type", "label": "Type", "type": "select", "options": ["Apartment", "Villa", "Independent house", "Plot", "Commercial"] },
+        { "key": "price", "label": "Price", "type": "currency" },
+        { "key": "location", "label": "Location", "type": "text" },
+        { "key": "area_sqft", "label": "Area (sq ft)", "type": "number" },
+        { "key": "bedrooms", "label": "Bedrooms", "type": "select", "options": ["1 BHK", "2 BHK", "3 BHK", "4 BHK", "5+ BHK", "Not applicable"] },
+        { "key": "status", "label": "Status", "type": "select", "options": ["Available", "On hold", "Sold", "Rented"], "default": "Available" },
+        { "key": "owner_name", "label": "Owner name", "type": "text" },
+        { "key": "owner_phone", "label": "Owner phone", "type": "phone" },
+        { "key": "description", "label": "Description", "type": "textarea" }
+      ],
+      "listColumns": ["title", "listing_type", "property_type", "price", "location", "status"]
+    },
+    {
+      "key": "site_visits",
+      "label": "Site visit",
+      "pluralLabel": "Site visits",
+      "icon": "📍",
+      "primaryField": "lead",
+      "fields": [
+        { "key": "lead", "label": "Lead", "type": "relation", "object": "leads", "required": true },
+        { "key": "property", "label": "Property", "type": "relation", "object": "properties" },
+        { "key": "visit_date", "label": "Visit date", "type": "date", "required": true },
+        { "key": "status", "label": "Status", "type": "select", "options": ["Scheduled", "Done", "Cancelled", "No-show"], "default": "Scheduled" },
+        { "key": "feedback", "label": "Feedback", "type": "textarea" }
+      ],
+      "listColumns": ["lead", "property", "visit_date", "status"]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "lead-call-new",
+      "name": "Call every new lead within 1 hour",
+      "trigger": { "type": "record.created", "object": "leads" },
+      "actions": [
+        { "type": "create_task", "title": "Call {{name}} ({{phone}})", "description": "New {{looking_for}} lead from {{source}}. Budget: {{budget}}.", "dueIn": "1h", "assignTo": "owner" },
+        { "type": "update_field", "field": "next_follow_up", "value": "{{today+2}}" }
+      ]
+    },
+    {
+      "id": "lead-site-visit",
+      "name": "Plan the site visit",
+      "trigger": { "type": "stage.changed", "object": "leads", "to": "site_visit" },
+      "actions": [
+        { "type": "create_task", "title": "Fix site visit date with {{name}}", "dueIn": "1d", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "lead-booked",
+      "name": "Booking paperwork",
+      "trigger": { "type": "stage.changed", "object": "leads", "to": "booked" },
+      "actions": [
+        { "type": "create_task", "title": "Collect booking amount and KYC documents from {{name}}", "dueIn": "2d", "assignTo": "owner" },
+        { "type": "add_note", "text": "Booked on {{today}}. Remember to update the property status." }
+      ]
+    },
+    {
+      "id": "lead-lost-reconnect",
+      "name": "Reconnect with lost leads after 90 days",
+      "trigger": { "type": "stage.changed", "object": "leads", "to": "lost" },
+      "actions": [
+        { "type": "update_field", "field": "next_follow_up", "value": "{{today+90}}" }
+      ]
+    },
+    {
+      "id": "lead-follow-up-due",
+      "name": "Follow-up reminder on the day",
+      "trigger": { "type": "date.reached", "object": "leads", "field": "next_follow_up", "offsetDays": 0 },
+      "conditions": [{ "field": "stage", "op": "not_in", "value": ["booked"] }],
+      "actions": [
+        { "type": "create_task", "title": "Follow up with {{name}} today", "dueIn": "4h", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "visit-reminder",
+      "name": "Remind the lead one day before the site visit",
+      "trigger": { "type": "date.reached", "object": "site_visits", "field": "visit_date", "offsetDays": -1 },
+      "conditions": [{ "field": "status", "op": "eq", "value": "Scheduled" }],
+      "actions": [
+        { "type": "create_task", "title": "Call {{lead}} to confirm tomorrow's site visit at {{property}}", "dueIn": "3h", "assignTo": "owner" }
+      ]
+    }
+  ],
+  "dashboard": [
+    { "type": "count", "label": "Open leads", "object": "leads", "filter": [{ "field": "stage", "op": "not_in", "value": ["booked", "lost"] }] },
+    { "type": "sum", "label": "Open budget", "object": "leads", "field": "budget", "filter": [{ "field": "stage", "op": "not_in", "value": ["booked", "lost"] }] },
+    { "type": "count", "label": "Available properties", "object": "properties", "filter": [{ "field": "status", "op": "eq", "value": "Available" }] },
+    { "type": "count", "label": "Upcoming site visits", "object": "site_visits", "filter": [{ "field": "status", "op": "eq", "value": "Scheduled" }, { "field": "visit_date", "op": "gte", "value": "{{today}}" }] },
+    { "type": "by_stage", "label": "Leads by stage", "object": "leads", "field": "budget" },
+    { "type": "group", "label": "Leads by source", "object": "leads", "field": "source" }
+  ],
+  "sampleData": {
+    "properties": [
+      { "_ref": "p1", "title": "Green Meadows 3BHK", "listing_type": "Sale", "property_type": "Apartment", "price": 8500000, "location": "Gachibowli", "area_sqft": 1650, "bedrooms": "3 BHK", "status": "Available", "owner_name": "Ramesh K", "owner_phone": "+91 98480 11111" },
+      { "_ref": "p2", "title": "Lake View Villa", "listing_type": "Sale", "property_type": "Villa", "price": 21000000, "location": "Kokapet", "area_sqft": 3200, "bedrooms": "4 BHK", "status": "Available" },
+      { "_ref": "p3", "title": "Sunrise 2BHK for rent", "listing_type": "Rent", "property_type": "Apartment", "price": 28000, "location": "Madhapur", "area_sqft": 1150, "bedrooms": "2 BHK", "status": "Available" }
+    ],
+    "leads": [
+      { "_ref": "l1", "name": "Anil Kumar", "phone": "+91 90000 12345", "email": "anil@example.com", "looking_for": "Buy", "property_type": "Apartment", "budget": 9000000, "preferred_location": "Gachibowli", "source": "Website", "interested_property": "@p1", "stage": "site_visit" },
+      { "_ref": "l2", "name": "Priya Sharma", "phone": "+91 90000 22222", "looking_for": "Rent", "property_type": "Apartment", "budget": 30000, "preferred_location": "Madhapur", "source": "Property portal", "interested_property": "@p3", "stage": "contacted" },
+      { "name": "Vikram Reddy", "phone": "+91 90000 33333", "looking_for": "Buy", "property_type": "Villa", "budget": 20000000, "preferred_location": "Kokapet", "source": "Referral", "interested_property": "@p2", "stage": "negotiation" },
+      { "name": "Sneha Rao", "phone": "+91 90000 44444", "looking_for": "Buy", "property_type": "Plot", "budget": 4000000, "source": "Facebook", "stage": "new" },
+      { "name": "Mohammed Irfan", "phone": "+91 90000 55555", "looking_for": "Buy", "property_type": "Apartment", "budget": 7500000, "source": "Walk-in", "stage": "booked" }
+    ],
+    "site_visits": [
+      { "lead": "@l1", "property": "@p1", "visit_date": "2026-12-05", "status": "Scheduled" },
+      { "lead": "@l2", "property": "@p3", "visit_date": "2026-11-20", "status": "Done", "feedback": "Liked the flat, wants a lower rent." }
+    ]
+  }
+}

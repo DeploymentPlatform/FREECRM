@@ -1,0 +1,184 @@
+{
+  "id": "insurance-agent",
+  "name": "Insurance Agent",
+  "description": "Manage prospects, customers and policies. Get renewal reminders before every due date and never forget a birthday wish.",
+  "category": "Finance & Insurance",
+  "icon": "🛡️",
+  "version": 1,
+  "currency": "INR",
+  "objects": [
+    {
+      "key": "prospects",
+      "label": "Prospect",
+      "pluralLabel": "Prospects",
+      "icon": "🎯",
+      "primaryField": "name",
+      "fields": [
+        { "key": "name", "label": "Name", "type": "text", "required": true },
+        { "key": "phone", "label": "Phone", "type": "phone", "required": true },
+        { "key": "email", "label": "Email", "type": "email" },
+        { "key": "interested_in", "label": "Interested in", "type": "select", "options": ["Term life", "Health", "Motor", "Child plan", "Retirement plan", "Home", "Travel", "Business"] },
+        { "key": "expected_premium", "label": "Expected premium (yearly)", "type": "currency" },
+        { "key": "age", "label": "Age", "type": "number" },
+        { "key": "source", "label": "Source", "type": "select", "options": ["Referral", "Existing customer", "Website", "Social media", "Camp or event", "Cold call", "Other"] },
+        { "key": "next_follow_up", "label": "Next follow-up", "type": "date" },
+        { "key": "stage", "label": "Stage", "type": "stage" },
+        { "key": "notes", "label": "Notes", "type": "textarea" }
+      ],
+      "pipeline": {
+        "stages": [
+          { "key": "new", "label": "New", "color": "blue" },
+          { "key": "contacted", "label": "Contacted", "color": "teal" },
+          { "key": "needs_analysis", "label": "Needs analysis", "color": "purple" },
+          { "key": "quote_shared", "label": "Quote shared", "color": "orange" },
+          { "key": "policy_issued", "label": "Policy issued", "color": "green", "type": "won" },
+          { "key": "not_interested", "label": "Not interested", "color": "red", "type": "lost" }
+        ]
+      },
+      "listColumns": ["name", "phone", "interested_in", "expected_premium", "source", "next_follow_up", "stage"],
+      "cardFields": ["interested_in", "expected_premium"],
+      "defaultView": "kanban"
+    },
+    {
+      "key": "customers",
+      "label": "Customer",
+      "pluralLabel": "Customers",
+      "icon": "🧑",
+      "primaryField": "name",
+      "fields": [
+        { "key": "name", "label": "Name", "type": "text", "required": true },
+        { "key": "phone", "label": "Phone", "type": "phone", "required": true },
+        { "key": "email", "label": "Email", "type": "email" },
+        { "key": "date_of_birth", "label": "Date of birth", "type": "date" },
+        { "key": "anniversary", "label": "Marriage anniversary", "type": "date" },
+        { "key": "city", "label": "City", "type": "text" },
+        { "key": "family_members", "label": "Family members covered", "type": "number" },
+        { "key": "notes", "label": "Notes", "type": "textarea" }
+      ],
+      "listColumns": ["name", "phone", "city", "date_of_birth", "family_members"]
+    },
+    {
+      "key": "policies",
+      "label": "Policy",
+      "pluralLabel": "Policies",
+      "icon": "📄",
+      "primaryField": "policy_number",
+      "fields": [
+        { "key": "policy_number", "label": "Policy number", "type": "text", "required": true },
+        { "key": "customer", "label": "Customer", "type": "relation", "object": "customers", "required": true },
+        { "key": "insurer", "label": "Insurance company", "type": "text" },
+        { "key": "policy_type", "label": "Policy type", "type": "select", "options": ["Term life", "Health", "Motor", "Child plan", "Retirement plan", "Home", "Travel", "Business"] },
+        { "key": "sum_assured", "label": "Sum assured", "type": "currency" },
+        { "key": "premium", "label": "Premium", "type": "currency" },
+        { "key": "frequency", "label": "Premium paid", "type": "select", "options": ["Monthly", "Quarterly", "Half-yearly", "Yearly", "Single"], "default": "Yearly" },
+        { "key": "start_date", "label": "Start date", "type": "date" },
+        { "key": "renewal_date", "label": "Renewal / due date", "type": "date", "required": true },
+        { "key": "status", "label": "Status", "type": "select", "options": ["Active", "Renewal due", "Lapsed", "Matured", "Claimed"], "default": "Active" }
+      ],
+      "listColumns": ["policy_number", "customer", "policy_type", "premium", "renewal_date", "status"]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "prospect-first-call",
+      "name": "Call every new prospect within 2 hours",
+      "trigger": { "type": "record.created", "object": "prospects" },
+      "actions": [
+        { "type": "create_task", "title": "Call {{name}} ({{phone}}) about {{interested_in}}", "description": "Source: {{source}}. Ask about family, income and existing cover.", "dueIn": "2h", "assignTo": "owner" },
+        { "type": "update_field", "field": "next_follow_up", "value": "{{today+3}}" }
+      ]
+    },
+    {
+      "id": "prospect-needs",
+      "name": "Prepare quotes after needs analysis",
+      "trigger": { "type": "stage.changed", "object": "prospects", "to": "needs_analysis" },
+      "actions": [
+        { "type": "create_task", "title": "Compare plans and prepare quotes for {{name}}", "dueIn": "1d", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "prospect-quote-follow-up",
+      "name": "Follow up after sharing the quote",
+      "trigger": { "type": "stage.changed", "object": "prospects", "to": "quote_shared" },
+      "actions": [
+        { "type": "update_field", "field": "next_follow_up", "value": "{{today+3}}" },
+        { "type": "create_task", "title": "Ask {{name}} if they have any doubts about the quote", "dueIn": "3d", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "prospect-issued",
+      "name": "Policy paperwork after issuing",
+      "trigger": { "type": "stage.changed", "object": "prospects", "to": "policy_issued" },
+      "actions": [
+        { "type": "create_task", "title": "Add {{name}} as a customer and enter policy details", "dueIn": "1d", "assignTo": "owner" },
+        { "type": "create_task", "title": "Ask {{name}} for a referral", "dueIn": "2w", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "prospect-follow-up-due",
+      "name": "Follow-up reminder on the day",
+      "trigger": { "type": "date.reached", "object": "prospects", "field": "next_follow_up", "offsetDays": 0 },
+      "conditions": [{ "field": "stage", "op": "not_in", "value": ["policy_issued", "not_interested"] }],
+      "actions": [
+        { "type": "create_task", "title": "Follow up with {{name}} today", "dueIn": "4h", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "renewal-30-days",
+      "name": "Renewal reminder 30 days before",
+      "trigger": { "type": "date.reached", "object": "policies", "field": "renewal_date", "offsetDays": -30 },
+      "conditions": [{ "field": "status", "op": "in", "value": ["Active", "Renewal due"] }],
+      "actions": [
+        { "type": "update_field", "field": "status", "value": "Renewal due" },
+        { "type": "create_task", "title": "Remind {{customer}} - {{policy_type}} policy {{policy_number}} renews on {{renewal_date}}", "description": "Premium: {{premium}}. Share payment link.", "dueIn": "1d", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "renewal-7-days",
+      "name": "Final renewal reminder 7 days before",
+      "trigger": { "type": "date.reached", "object": "policies", "field": "renewal_date", "offsetDays": -7 },
+      "conditions": [{ "field": "status", "op": "in", "value": ["Active", "Renewal due"] }],
+      "actions": [
+        { "type": "create_task", "title": "Call {{customer}} - premium for {{policy_number}} due in 7 days", "dueIn": "3h", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "customer-birthday",
+      "name": "Birthday wishes every year",
+      "trigger": { "type": "date.reached", "object": "customers", "field": "date_of_birth", "offsetDays": 0, "yearly": true },
+      "actions": [
+        { "type": "create_task", "title": "Wish {{name}} a happy birthday", "dueIn": "4h", "assignTo": "owner" }
+      ]
+    }
+  ],
+  "dashboard": [
+    { "type": "count", "label": "Open prospects", "object": "prospects", "filter": [{ "field": "stage", "op": "not_in", "value": ["policy_issued", "not_interested"] }] },
+    { "type": "count", "label": "Active policies", "object": "policies", "filter": [{ "field": "status", "op": "in", "value": ["Active", "Renewal due"] }] },
+    { "type": "sum", "label": "Yearly premium book", "object": "policies", "field": "premium", "filter": [{ "field": "status", "op": "in", "value": ["Active", "Renewal due"] }] },
+    { "type": "count", "label": "Renewals due", "object": "policies", "filter": [{ "field": "status", "op": "eq", "value": "Renewal due" }] },
+    { "type": "by_stage", "label": "Prospects by stage", "object": "prospects", "field": "expected_premium" },
+    { "type": "group", "label": "Policies by type", "object": "policies", "field": "policy_type" }
+  ],
+  "sampleData": {
+    "customers": [
+      { "_ref": "c1", "name": "Ramesh Patel", "phone": "+91 98250 11111", "email": "ramesh.patel@example.com", "date_of_birth": "1984-12-05", "city": "Ahmedabad", "family_members": 4 },
+      { "_ref": "c2", "name": "Lakshmi Narayanan", "phone": "+91 98400 22222", "date_of_birth": "1975-03-18", "anniversary": "2001-12-10", "city": "Chennai", "family_members": 3 },
+      { "_ref": "c3", "name": "Gurpreet Singh", "phone": "+91 98150 33333", "date_of_birth": "1990-12-21", "city": "Ludhiana", "family_members": 2 },
+      { "_ref": "c4", "name": "Sunita Joshi", "phone": "+91 98220 44444", "date_of_birth": "1968-08-02", "city": "Pune", "family_members": 5 }
+    ],
+    "policies": [
+      { "policy_number": "LIC-30984521", "customer": "@c1", "insurer": "LIC", "policy_type": "Term life", "sum_assured": 10000000, "premium": 18500, "frequency": "Yearly", "start_date": "2024-12-30", "renewal_date": "2026-12-30", "status": "Renewal due" },
+      { "policy_number": "HDFC-H-77231", "customer": "@c2", "insurer": "HDFC Ergo", "policy_type": "Health", "sum_assured": 1000000, "premium": 24800, "frequency": "Yearly", "start_date": "2025-12-07", "renewal_date": "2026-12-07", "status": "Renewal due" },
+      { "policy_number": "ICICI-M-55012", "customer": "@c3", "insurer": "ICICI Lombard", "policy_type": "Motor", "sum_assured": 650000, "premium": 12400, "frequency": "Yearly", "start_date": "2025-12-28", "renewal_date": "2026-12-28", "status": "Renewal due" },
+      { "policy_number": "SBI-C-90412", "customer": "@c4", "insurer": "SBI Life", "policy_type": "Child plan", "sum_assured": 2500000, "premium": 60000, "frequency": "Yearly", "start_date": "2023-03-15", "renewal_date": "2027-03-15", "status": "Active" },
+      { "policy_number": "LIC-30112200", "customer": "@c1", "insurer": "LIC", "policy_type": "Health", "sum_assured": 500000, "premium": 14200, "frequency": "Yearly", "start_date": "2025-06-01", "renewal_date": "2027-06-01", "status": "Active" }
+    ],
+    "prospects": [
+      { "name": "Deepak Verma", "phone": "+91 98730 55555", "interested_in": "Term life", "expected_premium": 20000, "age": 32, "source": "Referral", "stage": "new" },
+      { "name": "Nisha Kapoor", "phone": "+91 98110 66666", "email": "nisha@example.com", "interested_in": "Health", "expected_premium": 28000, "age": 38, "source": "Website", "stage": "contacted", "next_follow_up": "2026-12-02" },
+      { "name": "Arjun Bhatt", "phone": "+91 98790 77777", "interested_in": "Child plan", "expected_premium": 50000, "age": 35, "source": "Existing customer", "stage": "needs_analysis", "next_follow_up": "2026-12-04" },
+      { "name": "Kavita Rao", "phone": "+91 98860 88888", "interested_in": "Retirement plan", "expected_premium": 100000, "age": 48, "source": "Camp or event", "stage": "quote_shared", "next_follow_up": "2026-11-30" },
+      { "name": "Manoj Tiwari", "phone": "+91 98930 99999", "interested_in": "Motor", "expected_premium": 11000, "age": 41, "source": "Cold call", "stage": "not_interested" }
+    ]
+  }
+}

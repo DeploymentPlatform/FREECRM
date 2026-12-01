@@ -1,0 +1,185 @@
+{
+  "id": "recruitment-agency",
+  "name": "Recruitment Agency",
+  "description": "Manage client job openings, move candidates from sourced to joined, and never miss an interview.",
+  "category": "Professional Services",
+  "icon": "🧑‍💼",
+  "version": 1,
+  "currency": "INR",
+  "objects": [
+    {
+      "key": "jobs",
+      "label": "Job opening",
+      "pluralLabel": "Job openings",
+      "icon": "💼",
+      "primaryField": "title",
+      "fields": [
+        { "key": "title", "label": "Job title", "type": "text", "required": true },
+        { "key": "client_company", "label": "Client company", "type": "text", "required": true },
+        { "key": "contact_person", "label": "Client contact", "type": "text" },
+        { "key": "contact_phone", "label": "Client phone", "type": "phone" },
+        { "key": "location", "label": "Job location", "type": "text" },
+        { "key": "openings", "label": "Number of openings", "type": "number", "default": 1 },
+        { "key": "experience", "label": "Experience needed", "type": "select", "options": ["Fresher", "1-3 years", "3-5 years", "5-10 years", "10+ years"] },
+        { "key": "salary_max", "label": "Maximum salary (yearly)", "type": "currency" },
+        { "key": "fee_percent", "label": "Our fee", "type": "percent" },
+        { "key": "deadline", "label": "Closing date", "type": "date" },
+        { "key": "status", "label": "Status", "type": "select", "options": ["Open", "On hold", "Filled", "Closed"], "default": "Open" },
+        { "key": "requirements", "label": "Skills and requirements", "type": "textarea" }
+      ],
+      "listColumns": ["title", "client_company", "location", "openings", "salary_max", "deadline", "status"]
+    },
+    {
+      "key": "candidates",
+      "label": "Candidate",
+      "pluralLabel": "Candidates",
+      "icon": "🧑",
+      "primaryField": "name",
+      "fields": [
+        { "key": "name", "label": "Name", "type": "text", "required": true },
+        { "key": "phone", "label": "Phone", "type": "phone", "required": true },
+        { "key": "email", "label": "Email", "type": "email" },
+        { "key": "job", "label": "Applying for", "type": "relation", "object": "jobs" },
+        { "key": "current_company", "label": "Current company", "type": "text" },
+        { "key": "experience_years", "label": "Experience (years)", "type": "number" },
+        { "key": "current_ctc", "label": "Current salary (yearly)", "type": "currency" },
+        { "key": "expected_ctc", "label": "Expected salary (yearly)", "type": "currency" },
+        { "key": "notice_period", "label": "Notice period", "type": "select", "options": ["Immediate", "15 days", "30 days", "60 days", "90 days"] },
+        { "key": "source", "label": "Source", "type": "select", "options": ["Naukri", "LinkedIn", "Referral", "Job fair", "Walk-in", "Our database", "Other"] },
+        { "key": "resume", "label": "Resume link", "type": "url" },
+        { "key": "joining_date", "label": "Joining date", "type": "date" },
+        { "key": "stage", "label": "Stage", "type": "stage" },
+        { "key": "notes", "label": "Screening notes", "type": "textarea" }
+      ],
+      "pipeline": {
+        "stages": [
+          { "key": "sourced", "label": "Sourced", "color": "blue" },
+          { "key": "screened", "label": "Screened", "color": "teal" },
+          { "key": "interview", "label": "Interview", "color": "purple" },
+          { "key": "offer", "label": "Offer", "color": "orange" },
+          { "key": "joined", "label": "Joined", "color": "green", "type": "won" },
+          { "key": "rejected", "label": "Rejected or dropped", "color": "red", "type": "lost" }
+        ]
+      },
+      "listColumns": ["name", "phone", "job", "experience_years", "expected_ctc", "notice_period", "stage"],
+      "cardFields": ["job", "expected_ctc"],
+      "defaultView": "kanban"
+    },
+    {
+      "key": "interviews",
+      "label": "Interview",
+      "pluralLabel": "Interviews",
+      "icon": "📅",
+      "primaryField": "candidate",
+      "fields": [
+        { "key": "candidate", "label": "Candidate", "type": "relation", "object": "candidates", "required": true },
+        { "key": "job", "label": "Job", "type": "relation", "object": "jobs" },
+        { "key": "round", "label": "Round", "type": "select", "options": ["Phone screening", "Technical round", "HR round", "Client round", "Final round"] },
+        { "key": "interview_date", "label": "Interview date", "type": "date", "required": true },
+        { "key": "mode", "label": "Mode", "type": "select", "options": ["In person", "Video call", "Phone"] },
+        { "key": "status", "label": "Status", "type": "select", "options": ["Scheduled", "Done", "Rescheduled", "No-show"], "default": "Scheduled" },
+        { "key": "result", "label": "Result", "type": "select", "options": ["Pending", "Selected", "Rejected", "On hold"], "default": "Pending" },
+        { "key": "feedback", "label": "Feedback", "type": "textarea" }
+      ],
+      "listColumns": ["candidate", "job", "round", "interview_date", "mode", "status", "result"]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "candidate-screen",
+      "name": "Screen every new candidate within 1 day",
+      "trigger": { "type": "record.created", "object": "candidates" },
+      "actions": [
+        { "type": "create_task", "title": "Call {{name}} ({{phone}}) for screening", "description": "Check experience, expected salary {{expected_ctc}} and notice period {{notice_period}}.", "dueIn": "1d", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "candidate-send-profile",
+      "name": "Share the profile with the client",
+      "trigger": { "type": "stage.changed", "object": "candidates", "to": "screened" },
+      "actions": [
+        { "type": "create_task", "title": "Send {{name}}'s profile to the client for {{job}}", "dueIn": "1d", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "candidate-interview-stage",
+      "name": "Schedule the interview",
+      "trigger": { "type": "stage.changed", "object": "candidates", "to": "interview" },
+      "actions": [
+        { "type": "create_task", "title": "Fix interview time for {{name}} with the client and add it in Interviews", "dueIn": "1d", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "candidate-offer",
+      "name": "Offer follow-up",
+      "trigger": { "type": "stage.changed", "object": "candidates", "to": "offer" },
+      "actions": [
+        { "type": "create_task", "title": "Get offer accepted by {{name}} and confirm joining date", "dueIn": "2d", "assignTo": "owner" },
+        { "type": "create_task", "title": "Check {{name}} is still on track to accept the offer", "dueIn": "1w", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "candidate-joined",
+      "name": "Invoice the client after joining",
+      "trigger": { "type": "stage.changed", "object": "candidates", "to": "joined" },
+      "actions": [
+        { "type": "create_task", "title": "Raise placement invoice for {{name}} ({{job}})", "dueIn": "2d", "assignTo": "owner" },
+        { "type": "create_task", "title": "Check in with {{name}} after one month on the job", "dueIn": "30d", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "joining-reminder",
+      "name": "Remind the candidate before the joining date",
+      "trigger": { "type": "date.reached", "object": "candidates", "field": "joining_date", "offsetDays": -2 },
+      "conditions": [{ "field": "stage", "op": "in", "value": ["offer", "joined"] }],
+      "actions": [
+        { "type": "create_task", "title": "Call {{name}} to confirm joining on {{joining_date}}", "dueIn": "3h", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "interview-reminder",
+      "name": "Remind the candidate one day before the interview",
+      "trigger": { "type": "date.reached", "object": "interviews", "field": "interview_date", "offsetDays": -1 },
+      "conditions": [{ "field": "status", "op": "eq", "value": "Scheduled" }],
+      "actions": [
+        { "type": "create_task", "title": "Call {{candidate}} to confirm tomorrow's {{round}} for {{job}}", "dueIn": "3h", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "interview-feedback",
+      "name": "Collect interview feedback the next day",
+      "trigger": { "type": "date.reached", "object": "interviews", "field": "interview_date", "offsetDays": 1 },
+      "conditions": [{ "field": "result", "op": "eq", "value": "Pending" }],
+      "actions": [
+        { "type": "create_task", "title": "Get feedback from the client on {{candidate}}'s {{round}}", "dueIn": "4h", "assignTo": "owner" }
+      ]
+    }
+  ],
+  "dashboard": [
+    { "type": "count", "label": "Open jobs", "object": "jobs", "filter": [{ "field": "status", "op": "eq", "value": "Open" }] },
+    { "type": "count", "label": "Candidates in process", "object": "candidates", "filter": [{ "field": "stage", "op": "not_in", "value": ["joined", "rejected"] }] },
+    { "type": "count", "label": "Interviews scheduled", "object": "interviews", "filter": [{ "field": "status", "op": "eq", "value": "Scheduled" }] },
+    { "type": "count", "label": "Placements done", "object": "candidates", "filter": [{ "field": "stage", "op": "eq", "value": "joined" }] },
+    { "type": "by_stage", "label": "Candidates by stage", "object": "candidates", "field": "expected_ctc" },
+    { "type": "group", "label": "Candidates by source", "object": "candidates", "field": "source" }
+  ],
+  "sampleData": {
+    "jobs": [
+      { "_ref": "j1", "title": "Senior Java Developer", "client_company": "Infosolve Technologies", "contact_person": "Ritu Sharma", "contact_phone": "+91 98100 11001", "location": "Bengaluru", "openings": 3, "experience": "5-10 years", "salary_max": 2200000, "fee_percent": 8.33, "deadline": "2026-12-31", "status": "Open" },
+      { "_ref": "j2", "title": "Sales Manager", "client_company": "Aqua Pure Systems", "contact_person": "Dinesh Rao", "contact_phone": "+91 98450 22002", "location": "Hyderabad", "openings": 1, "experience": "5-10 years", "salary_max": 1500000, "fee_percent": 8.33, "deadline": "2026-12-20", "status": "Open" },
+      { "_ref": "j3", "title": "Accounts Executive", "client_company": "Metro Logistics", "contact_person": "Pradeep Jain", "contact_phone": "+91 98200 33003", "location": "Mumbai", "openings": 2, "experience": "1-3 years", "salary_max": 500000, "fee_percent": 8.33, "deadline": "2027-01-15", "status": "Open" }
+    ],
+    "candidates": [
+      { "_ref": "c1", "name": "Arvind Krishnan", "phone": "+91 98860 44004", "email": "arvind.k@example.com", "job": "@j1", "current_company": "TCS", "experience_years": 7, "current_ctc": 1600000, "expected_ctc": 2000000, "notice_period": "60 days", "source": "LinkedIn", "stage": "interview" },
+      { "_ref": "c2", "name": "Shilpa Menon", "phone": "+91 98470 55005", "job": "@j1", "current_company": "Wipro", "experience_years": 6, "current_ctc": 1500000, "expected_ctc": 1900000, "notice_period": "30 days", "source": "Naukri", "joining_date": "2026-12-14", "stage": "offer" },
+      { "_ref": "c3", "name": "Gaurav Sinha", "phone": "+91 98730 66006", "job": "@j2", "current_company": "Kent RO", "experience_years": 8, "current_ctc": 1200000, "expected_ctc": 1500000, "notice_period": "30 days", "source": "Referral", "stage": "screened" },
+      { "name": "Pooja Nair", "phone": "+91 98950 77007", "job": "@j3", "experience_years": 2, "expected_ctc": 450000, "notice_period": "Immediate", "source": "Job fair", "stage": "sourced" },
+      { "name": "Faisal Qureshi", "phone": "+91 99890 88008", "job": "@j3", "current_company": "Blue Dart", "experience_years": 3, "current_ctc": 420000, "expected_ctc": 500000, "notice_period": "15 days", "source": "Naukri", "joining_date": "2026-11-25", "stage": "joined" }
+    ],
+    "interviews": [
+      { "candidate": "@c1", "job": "@j1", "round": "Technical round", "interview_date": "2026-12-02", "mode": "Video call", "status": "Scheduled", "result": "Pending" },
+      { "candidate": "@c2", "job": "@j1", "round": "Final round", "interview_date": "2026-11-26", "mode": "In person", "status": "Done", "result": "Selected", "feedback": "Strong design skills. Client wants to offer." },
+      { "candidate": "@c3", "job": "@j2", "round": "Phone screening", "interview_date": "2026-12-04", "mode": "Phone", "status": "Scheduled", "result": "Pending" }
+    ]
+  }
+}

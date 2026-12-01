@@ -1,0 +1,185 @@
+{
+  "id": "interior-design",
+  "name": "Interior Design Studio",
+  "description": "Move leads from site measurement to design, quotation and a won project. Track project stages and payment milestones.",
+  "category": "Home Services",
+  "icon": "🛋️",
+  "version": 1,
+  "currency": "INR",
+  "objects": [
+    {
+      "key": "leads",
+      "label": "Lead",
+      "pluralLabel": "Leads",
+      "icon": "👤",
+      "primaryField": "name",
+      "fields": [
+        { "key": "name", "label": "Name", "type": "text", "required": true },
+        { "key": "phone", "label": "Phone", "type": "phone", "required": true },
+        { "key": "email", "label": "Email", "type": "email" },
+        { "key": "property_type", "label": "Property type", "type": "select", "options": ["Apartment", "Villa", "Independent house", "Office", "Shop or showroom", "Restaurant"] },
+        { "key": "scope", "label": "Work needed", "type": "select", "options": ["Full home interiors", "Modular kitchen", "Wardrobes", "Living room", "Bedroom", "Office interiors", "Renovation"] },
+        { "key": "area_sqft", "label": "Area (sq ft)", "type": "number" },
+        { "key": "budget", "label": "Budget", "type": "currency" },
+        { "key": "location", "label": "Site location", "type": "text" },
+        { "key": "source", "label": "Source", "type": "select", "options": ["Instagram", "Website", "Referral", "Builder tie-up", "Walk-in", "Google", "Other"] },
+        { "key": "measurement_date", "label": "Site measurement date", "type": "date" },
+        { "key": "quote_amount", "label": "Quotation amount", "type": "currency" },
+        { "key": "next_follow_up", "label": "Next follow-up", "type": "date" },
+        { "key": "stage", "label": "Stage", "type": "stage" },
+        { "key": "requirements", "label": "Requirements and style", "type": "textarea" }
+      ],
+      "pipeline": {
+        "stages": [
+          { "key": "new", "label": "New lead", "color": "blue" },
+          { "key": "site_measurement", "label": "Site measurement", "color": "teal" },
+          { "key": "design", "label": "Design in progress", "color": "purple" },
+          { "key": "quotation", "label": "Quotation sent", "color": "orange" },
+          { "key": "won", "label": "Won", "color": "green", "type": "won" },
+          { "key": "lost", "label": "Lost", "color": "red", "type": "lost" }
+        ]
+      },
+      "listColumns": ["name", "phone", "scope", "area_sqft", "budget", "quote_amount", "next_follow_up", "stage"],
+      "cardFields": ["scope", "budget"],
+      "defaultView": "kanban"
+    },
+    {
+      "key": "projects",
+      "label": "Project",
+      "pluralLabel": "Projects",
+      "icon": "🏠",
+      "primaryField": "title",
+      "fields": [
+        { "key": "title", "label": "Project name", "type": "text", "required": true },
+        { "key": "lead", "label": "Client (lead)", "type": "relation", "object": "leads" },
+        { "key": "site_address", "label": "Site address", "type": "text" },
+        { "key": "project_value", "label": "Project value", "type": "currency" },
+        { "key": "start_date", "label": "Start date", "type": "date" },
+        { "key": "handover_date", "label": "Handover date", "type": "date" },
+        { "key": "project_stage", "label": "Current stage", "type": "select", "options": ["Design approval", "Material ordering", "Civil and electrical", "Carpentry", "Painting and finishing", "Installation", "Handover"], "default": "Design approval" },
+        { "key": "status", "label": "Status", "type": "select", "options": ["Running", "On hold", "Completed"], "default": "Running" },
+        { "key": "site_supervisor", "label": "Site supervisor", "type": "text" },
+        { "key": "notes", "label": "Notes", "type": "textarea" }
+      ],
+      "listColumns": ["title", "lead", "project_value", "project_stage", "handover_date", "status"]
+    },
+    {
+      "key": "payments",
+      "label": "Payment milestone",
+      "pluralLabel": "Payment milestones",
+      "icon": "💰",
+      "primaryField": "milestone",
+      "fields": [
+        { "key": "milestone", "label": "Milestone", "type": "select", "options": ["Booking advance", "Design approval", "Material delivery", "Carpentry complete", "Before painting", "Handover"], "required": true },
+        { "key": "project", "label": "Project", "type": "relation", "object": "projects", "required": true },
+        { "key": "amount", "label": "Amount", "type": "currency", "required": true },
+        { "key": "due_date", "label": "Due date", "type": "date" },
+        { "key": "paid_on", "label": "Paid on", "type": "date" },
+        { "key": "status", "label": "Status", "type": "select", "options": ["Upcoming", "Invoice sent", "Paid", "Overdue"], "default": "Upcoming" },
+        { "key": "mode", "label": "Payment mode", "type": "select", "options": ["UPI", "Bank transfer", "Cheque", "Cash"] }
+      ],
+      "listColumns": ["project", "milestone", "amount", "due_date", "status"]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "lead-first-call",
+      "name": "Call every new lead within 1 hour",
+      "trigger": { "type": "record.created", "object": "leads" },
+      "actions": [
+        { "type": "create_task", "title": "Call {{name}} ({{phone}}) - {{scope}}", "description": "{{property_type}}, {{area_sqft}} sq ft. Budget {{budget}}. Source: {{source}}.", "dueIn": "1h", "assignTo": "owner" },
+        { "type": "update_field", "field": "next_follow_up", "value": "{{today+2}}" }
+      ]
+    },
+    {
+      "id": "lead-measurement",
+      "name": "Schedule the site measurement",
+      "trigger": { "type": "stage.changed", "object": "leads", "to": "site_measurement" },
+      "actions": [
+        { "type": "create_task", "title": "Fix site measurement date with {{name}} at {{location}}", "dueIn": "1d", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "measurement-reminder",
+      "name": "Remind the team one day before site measurement",
+      "trigger": { "type": "date.reached", "object": "leads", "field": "measurement_date", "offsetDays": -1 },
+      "conditions": [{ "field": "stage", "op": "eq", "value": "site_measurement" }],
+      "actions": [
+        { "type": "create_task", "title": "Confirm site measurement tomorrow with {{name}} at {{location}}", "dueIn": "3h", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "lead-design",
+      "name": "Design deadline after measurement",
+      "trigger": { "type": "stage.changed", "object": "leads", "to": "design" },
+      "actions": [
+        { "type": "create_task", "title": "Share 3D design and layout with {{name}}", "dueIn": "1w", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "lead-quotation",
+      "name": "Follow up after quotation",
+      "trigger": { "type": "stage.changed", "object": "leads", "to": "quotation" },
+      "actions": [
+        { "type": "update_field", "field": "next_follow_up", "value": "{{today+3}}" },
+        { "type": "create_task", "title": "Discuss the quotation of {{quote_amount}} with {{name}}", "dueIn": "3d", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "lead-won",
+      "name": "Start the project when a lead is won",
+      "trigger": { "type": "stage.changed", "object": "leads", "to": "won" },
+      "actions": [
+        { "type": "create_task", "title": "Collect booking advance and sign agreement with {{name}}", "dueIn": "2d", "assignTo": "owner" },
+        { "type": "create_record", "object": "projects", "values": { "title": "{{name}} - {{scope}}", "lead": "{{id}}", "site_address": "{{location}}", "project_value": "{{quote_amount}}", "status": "Running" }, "linkField": "lead" }
+      ]
+    },
+    {
+      "id": "lead-follow-up-due",
+      "name": "Follow-up reminder on the day",
+      "trigger": { "type": "date.reached", "object": "leads", "field": "next_follow_up", "offsetDays": 0 },
+      "conditions": [{ "field": "stage", "op": "not_in", "value": ["won", "lost"] }],
+      "actions": [
+        { "type": "create_task", "title": "Follow up with {{name}} today", "dueIn": "4h", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "payment-due",
+      "name": "Payment milestone reminder",
+      "trigger": { "type": "date.reached", "object": "payments", "field": "due_date", "offsetDays": -2 },
+      "conditions": [{ "field": "status", "op": "in", "value": ["Upcoming", "Invoice sent"] }],
+      "actions": [
+        { "type": "create_task", "title": "Send invoice and collect {{amount}} ({{milestone}}) for {{project}}", "dueIn": "1d", "assignTo": "owner" }
+      ]
+    }
+  ],
+  "dashboard": [
+    { "type": "count", "label": "Open leads", "object": "leads", "filter": [{ "field": "stage", "op": "not_in", "value": ["won", "lost"] }] },
+    { "type": "sum", "label": "Quotations pending", "object": "leads", "field": "quote_amount", "filter": [{ "field": "stage", "op": "eq", "value": "quotation" }] },
+    { "type": "count", "label": "Running projects", "object": "projects", "filter": [{ "field": "status", "op": "eq", "value": "Running" }] },
+    { "type": "sum", "label": "Payments to collect", "object": "payments", "field": "amount", "filter": [{ "field": "status", "op": "neq", "value": "Paid" }] },
+    { "type": "by_stage", "label": "Leads by stage", "object": "leads", "field": "budget" },
+    { "type": "group", "label": "Projects by current stage", "object": "projects", "field": "project_stage" }
+  ],
+  "sampleData": {
+    "leads": [
+      { "_ref": "l1", "name": "Vishal Saxena", "phone": "+91 98100 12312", "email": "vishal@example.com", "property_type": "Apartment", "scope": "Full home interiors", "area_sqft": 1450, "budget": 1800000, "location": "Sector 62, Noida", "source": "Instagram", "quote_amount": 1650000, "stage": "won" },
+      { "_ref": "l2", "name": "Rekha Subramanian", "phone": "+91 98410 23423", "property_type": "Villa", "scope": "Modular kitchen", "area_sqft": 300, "budget": 700000, "location": "Adyar, Chennai", "source": "Referral", "measurement_date": "2026-12-02", "stage": "site_measurement", "next_follow_up": "2026-12-02" },
+      { "name": "Tarun Bansal", "phone": "+91 98730 34534", "property_type": "Office", "scope": "Office interiors", "area_sqft": 2200, "budget": 3500000, "location": "Cyber City, Gurugram", "source": "Builder tie-up", "stage": "design", "next_follow_up": "2026-12-05" },
+      { "name": "Smita Kulkarni", "phone": "+91 98220 45645", "property_type": "Apartment", "scope": "Wardrobes", "area_sqft": 900, "budget": 400000, "location": "Baner, Pune", "source": "Google", "quote_amount": 385000, "stage": "quotation", "next_follow_up": "2026-12-01" },
+      { "name": "Joseph Mathew", "phone": "+91 94470 56756", "property_type": "Independent house", "scope": "Renovation", "area_sqft": 2000, "budget": 2500000, "location": "Kochi", "source": "Website", "stage": "new" }
+    ],
+    "projects": [
+      { "_ref": "pr1", "title": "Vishal Saxena - Full home interiors", "lead": "@l1", "site_address": "Sector 62, Noida", "project_value": 1650000, "start_date": "2026-11-10", "handover_date": "2027-01-25", "project_stage": "Carpentry", "status": "Running", "site_supervisor": "Mahesh" },
+      { "_ref": "pr2", "title": "Gupta Residence - Living room", "site_address": "Indirapuram, Ghaziabad", "project_value": 620000, "start_date": "2026-10-01", "handover_date": "2026-12-20", "project_stage": "Painting and finishing", "status": "Running", "site_supervisor": "Ravi" },
+      { "_ref": "pr3", "title": "Shah Cafe - Restaurant interiors", "site_address": "Koramangala, Bengaluru", "project_value": 2800000, "start_date": "2026-08-15", "handover_date": "2026-11-25", "project_stage": "Handover", "status": "Completed", "site_supervisor": "Mahesh" }
+    ],
+    "payments": [
+      { "milestone": "Booking advance", "project": "@pr1", "amount": 330000, "due_date": "2026-11-10", "paid_on": "2026-11-10", "status": "Paid", "mode": "UPI" },
+      { "milestone": "Material delivery", "project": "@pr1", "amount": 495000, "due_date": "2026-12-02", "status": "Invoice sent" },
+      { "milestone": "Carpentry complete", "project": "@pr1", "amount": 495000, "due_date": "2026-12-28", "status": "Upcoming" },
+      { "milestone": "Before painting", "project": "@pr2", "amount": 186000, "due_date": "2026-12-04", "status": "Upcoming" },
+      { "milestone": "Handover", "project": "@pr3", "amount": 560000, "due_date": "2026-11-25", "status": "Overdue" }
+    ]
+  }
+}

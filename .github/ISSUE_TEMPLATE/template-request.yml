@@ -1,0 +1,60 @@
+name: Request an industry template
+description: Ask for a ready-made CRM for your kind of business, or offer to build one.
+title: '[Template] '
+labels: ['new template']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you! The more you tell us about how the business really works, the better the template will be.
+        First check the [365 roadmap](../blob/main/docs/ROADMAP-365.md). If your industry is already listed, use its id below.
+  - type: input
+    id: industry
+    attributes:
+      label: Industry
+      placeholder: e.g. Pharmacy / medical store
+    validations:
+      required: true
+  - type: input
+    id: roadmap-id
+    attributes:
+      label: Template id from the roadmap (if listed)
+      placeholder: e.g. pharmacy
+  - type: textarea
+    id: lists
+    attributes:
+      label: What do you need to keep track of?
+      description: The main lists, for example Customers, Orders, Suppliers, Appointments.
+      placeholder: |
+        - Customers: name, phone, area, regular medicines
+        - Orders: items, amount, delivery date, paid or not
+    validations:
+      required: true
+  - type: textarea
+    id: stages
+    attributes:
+      label: What steps does a customer or job go through?
+      placeholder: Enquiry → Quote sent → Confirmed → Delivered → Paid
+  - type: textarea
+    id: automations
+    attributes:
+      label: Which reminders or follow-ups would save you time?
+      placeholder: |
+        - Remind the customer 3 days before their monthly medicines run out
+        - Call every new enquiry within 1 hour
+  - type: dropdown
+    id: experience
+    attributes:
+      label: Do you work in this industry?
+      options:
+        - Yes, I run or work in this kind of business
+        - I build software for this industry
+        - No, but I know someone who does
+        - No
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Want to help?
+      options:
+        - label: I would like to build this template myself (we will help you, no coding needed)
+        - label: I can test the template with a real business

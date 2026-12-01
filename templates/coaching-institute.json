@@ -1,0 +1,203 @@
+{
+  "id": "coaching-institute",
+  "name": "Coaching / Tuition Institute",
+  "description": "Turn enquiries into admissions, manage batches and students, and collect fee instalments on time.",
+  "category": "Education",
+  "icon": "📚",
+  "version": 1,
+  "currency": "INR",
+  "objects": [
+    {
+      "key": "enquiries",
+      "label": "Enquiry",
+      "pluralLabel": "Enquiries",
+      "icon": "📞",
+      "primaryField": "student_name",
+      "fields": [
+        { "key": "student_name", "label": "Student name", "type": "text", "required": true },
+        { "key": "parent_name", "label": "Parent name", "type": "text" },
+        { "key": "phone", "label": "Phone", "type": "phone", "required": true },
+        { "key": "email", "label": "Email", "type": "email" },
+        { "key": "course", "label": "Course interested in", "type": "select", "options": ["Class 8-10 Foundation", "Class 11-12 Science", "JEE", "NEET", "Commerce / CA Foundation", "Spoken English", "Other"] },
+        { "key": "school", "label": "School / college", "type": "text" },
+        { "key": "source", "label": "Source", "type": "select", "options": ["Walk-in", "Referral", "Website", "Facebook", "Instagram", "Pamphlet", "Hoarding", "Other"] },
+        { "key": "demo_date", "label": "Demo class date", "type": "date" },
+        { "key": "next_follow_up", "label": "Next follow-up", "type": "date" },
+        { "key": "counsellor", "label": "Counsellor", "type": "user" },
+        { "key": "stage", "label": "Stage", "type": "stage" },
+        { "key": "notes", "label": "Notes", "type": "textarea" }
+      ],
+      "pipeline": {
+        "stages": [
+          { "key": "new", "label": "New enquiry", "color": "blue" },
+          { "key": "counselled", "label": "Counselled", "color": "teal" },
+          { "key": "demo_booked", "label": "Demo booked", "color": "purple" },
+          { "key": "demo_attended", "label": "Demo attended", "color": "orange" },
+          { "key": "admitted", "label": "Admitted", "color": "green", "type": "won" },
+          { "key": "not_joining", "label": "Not joining", "color": "red", "type": "lost" }
+        ]
+      },
+      "listColumns": ["student_name", "phone", "course", "demo_date", "next_follow_up", "stage"],
+      "cardFields": ["course", "phone"],
+      "defaultView": "kanban"
+    },
+    {
+      "key": "batches",
+      "label": "Batch",
+      "pluralLabel": "Batches",
+      "icon": "🏫",
+      "primaryField": "name",
+      "fields": [
+        { "key": "name", "label": "Batch name", "type": "text", "required": true },
+        { "key": "course", "label": "Course", "type": "select", "options": ["Class 8-10 Foundation", "Class 11-12 Science", "JEE", "NEET", "Commerce / CA Foundation", "Spoken English", "Other"] },
+        { "key": "timing", "label": "Timing", "type": "text" },
+        { "key": "start_date", "label": "Start date", "type": "date" },
+        { "key": "teacher", "label": "Teacher", "type": "user" },
+        { "key": "seats", "label": "Total seats", "type": "number" },
+        { "key": "fee", "label": "Course fee", "type": "currency" },
+        { "key": "status", "label": "Status", "type": "select", "options": ["Upcoming", "Running", "Completed"], "default": "Running" }
+      ],
+      "listColumns": ["name", "course", "timing", "start_date", "seats", "fee", "status"]
+    },
+    {
+      "key": "students",
+      "label": "Student",
+      "pluralLabel": "Students",
+      "icon": "🎓",
+      "primaryField": "name",
+      "fields": [
+        { "key": "name", "label": "Name", "type": "text", "required": true },
+        { "key": "phone", "label": "Phone", "type": "phone", "required": true },
+        { "key": "parent_phone", "label": "Parent phone", "type": "phone" },
+        { "key": "batch", "label": "Batch", "type": "relation", "object": "batches" },
+        { "key": "admission_date", "label": "Admission date", "type": "date" },
+        { "key": "date_of_birth", "label": "Date of birth", "type": "date" },
+        { "key": "total_fee", "label": "Total fee", "type": "currency" },
+        { "key": "status", "label": "Status", "type": "select", "options": ["Active", "On break", "Completed", "Left"], "default": "Active" }
+      ],
+      "listColumns": ["name", "phone", "batch", "admission_date", "total_fee", "status"]
+    },
+    {
+      "key": "fee_payments",
+      "label": "Fee instalment",
+      "pluralLabel": "Fee instalments",
+      "icon": "💰",
+      "primaryField": "student",
+      "fields": [
+        { "key": "student", "label": "Student", "type": "relation", "object": "students", "required": true },
+        { "key": "instalment", "label": "Instalment", "type": "select", "options": ["Admission", "1st", "2nd", "3rd", "Final"] },
+        { "key": "amount", "label": "Amount", "type": "currency", "required": true },
+        { "key": "due_date", "label": "Due date", "type": "date", "required": true },
+        { "key": "paid_on", "label": "Paid on", "type": "date" },
+        { "key": "mode", "label": "Payment mode", "type": "select", "options": ["Cash", "UPI", "Cheque", "Bank transfer", "Card"] },
+        { "key": "status", "label": "Status", "type": "select", "options": ["Due", "Paid", "Overdue"], "default": "Due" }
+      ],
+      "listColumns": ["student", "instalment", "amount", "due_date", "paid_on", "status"]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "enquiry-call",
+      "name": "Call every new enquiry within 1 hour",
+      "trigger": { "type": "record.created", "object": "enquiries" },
+      "actions": [
+        { "type": "create_task", "title": "Call {{parent_name}} / {{student_name}} ({{phone}}) about {{course}}", "description": "Source: {{source}}. Offer a free demo class.", "dueIn": "1h", "assignTo": "owner" },
+        { "type": "update_field", "field": "next_follow_up", "value": "{{today+2}}" }
+      ]
+    },
+    {
+      "id": "demo-booked",
+      "name": "Confirm demo class details",
+      "trigger": { "type": "stage.changed", "object": "enquiries", "to": "demo_booked" },
+      "actions": [
+        { "type": "create_task", "title": "Send demo class time and address to {{student_name}}", "dueIn": "2h", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "demo-reminder",
+      "name": "Remind on the day before the demo class",
+      "trigger": { "type": "date.reached", "object": "enquiries", "field": "demo_date", "offsetDays": -1 },
+      "conditions": [{ "field": "stage", "op": "eq", "value": "demo_booked" }],
+      "actions": [
+        { "type": "create_task", "title": "Remind {{student_name}} about tomorrow's demo class", "dueIn": "3h", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "demo-followup",
+      "name": "Ask for admission after the demo",
+      "trigger": { "type": "stage.changed", "object": "enquiries", "to": "demo_attended" },
+      "actions": [
+        { "type": "create_task", "title": "Take feedback from {{parent_name}} and push for admission of {{student_name}}", "dueIn": "1d", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "enquiry-follow-up-due",
+      "name": "Follow-up reminder on the day",
+      "trigger": { "type": "date.reached", "object": "enquiries", "field": "next_follow_up", "offsetDays": 0 },
+      "conditions": [{ "field": "stage", "op": "not_in", "value": ["admitted", "not_joining"] }],
+      "actions": [
+        { "type": "create_task", "title": "Follow up with {{student_name}} ({{phone}})", "dueIn": "4h", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "admission-done",
+      "name": "Admission paperwork",
+      "trigger": { "type": "stage.changed", "object": "enquiries", "to": "admitted" },
+      "actions": [
+        { "type": "create_task", "title": "Add {{student_name}} to a batch and collect admission fee", "dueIn": "1d", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "fee-due-reminder",
+      "name": "Remind parents 3 days before the fee due date",
+      "trigger": { "type": "date.reached", "object": "fee_payments", "field": "due_date", "offsetDays": -3 },
+      "conditions": [{ "field": "status", "op": "neq", "value": "Paid" }],
+      "actions": [
+        { "type": "create_task", "title": "Remind {{student}} about {{instalment}} instalment of {{amount}} due on {{due_date}}", "dueIn": "1d", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "fee-overdue",
+      "name": "Call when the fee is overdue",
+      "trigger": { "type": "date.reached", "object": "fee_payments", "field": "due_date", "offsetDays": 1 },
+      "conditions": [{ "field": "status", "op": "neq", "value": "Paid" }],
+      "actions": [
+        { "type": "update_field", "field": "status", "value": "Overdue" },
+        { "type": "create_task", "title": "Fee overdue: call parent of {{student}} for {{amount}}", "dueIn": "4h", "assignTo": "owner" }
+      ]
+    }
+  ],
+  "dashboard": [
+    { "type": "count", "label": "Open enquiries", "object": "enquiries", "filter": [{ "field": "stage", "op": "not_in", "value": ["admitted", "not_joining"] }] },
+    { "type": "count", "label": "Active students", "object": "students", "filter": [{ "field": "status", "op": "eq", "value": "Active" }] },
+    { "type": "sum", "label": "Fees pending", "object": "fee_payments", "field": "amount", "filter": [{ "field": "status", "op": "neq", "value": "Paid" }] },
+    { "type": "sum", "label": "Fees collected", "object": "fee_payments", "field": "amount", "filter": [{ "field": "status", "op": "eq", "value": "Paid" }] },
+    { "type": "by_stage", "label": "Enquiries by stage", "object": "enquiries" },
+    { "type": "group", "label": "Enquiries by source", "object": "enquiries", "field": "source" }
+  ],
+  "sampleData": {
+    "batches": [
+      { "_ref": "b1", "name": "JEE 2028 - Morning", "course": "JEE", "timing": "7:00 AM - 10:00 AM", "start_date": "2026-06-15", "seats": 40, "fee": 120000, "status": "Running" },
+      { "_ref": "b2", "name": "Class 10 Foundation", "course": "Class 8-10 Foundation", "timing": "5:00 PM - 7:00 PM", "start_date": "2026-04-10", "seats": 30, "fee": 36000, "status": "Running" },
+      { "_ref": "b3", "name": "NEET 2028 - Weekend", "course": "NEET", "timing": "Sat-Sun 9:00 AM - 1:00 PM", "start_date": "2027-01-10", "seats": 35, "fee": 95000, "status": "Upcoming" }
+    ],
+    "students": [
+      { "_ref": "s1", "name": "Aditya Rao", "phone": "+91 99890 30001", "parent_phone": "+91 99890 30011", "batch": "@b1", "admission_date": "2026-06-10", "date_of_birth": "2009-12-12", "total_fee": 120000, "status": "Active" },
+      { "_ref": "s2", "name": "Sana Fatima", "phone": "+91 99890 30002", "batch": "@b2", "admission_date": "2026-04-05", "total_fee": 36000, "status": "Active" },
+      { "_ref": "s3", "name": "Nikhil Joshi", "phone": "+91 99890 30003", "batch": "@b1", "admission_date": "2026-07-01", "total_fee": 120000, "status": "Active" }
+    ],
+    "fee_payments": [
+      { "student": "@s1", "instalment": "3rd", "amount": 30000, "due_date": "2026-12-03", "status": "Due" },
+      { "student": "@s2", "instalment": "2nd", "amount": 12000, "due_date": "2026-11-25", "status": "Overdue" },
+      { "student": "@s3", "instalment": "2nd", "amount": 30000, "due_date": "2026-11-20", "paid_on": "2026-11-19", "mode": "UPI", "status": "Paid" },
+      { "student": "@s1", "instalment": "2nd", "amount": 30000, "due_date": "2026-09-03", "paid_on": "2026-09-02", "mode": "Bank transfer", "status": "Paid" }
+    ],
+    "enquiries": [
+      { "student_name": "Ishaan Gupta", "parent_name": "Rajeev Gupta", "phone": "+91 99890 40001", "course": "JEE", "source": "Facebook", "stage": "new", "school": "DPS" },
+      { "student_name": "Tanvi Desai", "parent_name": "Mrunal Desai", "phone": "+91 99890 40002", "course": "NEET", "source": "Referral", "demo_date": "2026-12-02", "next_follow_up": "2026-12-03", "stage": "demo_booked" },
+      { "student_name": "Farhan Khan", "parent_name": "Salim Khan", "phone": "+91 99890 40003", "course": "Class 8-10 Foundation", "source": "Walk-in", "stage": "counselled", "next_follow_up": "2026-12-01" },
+      { "student_name": "Pooja Nair", "parent_name": "Suresh Nair", "phone": "+91 99890 40004", "course": "Commerce / CA Foundation", "source": "Instagram", "demo_date": "2026-11-27", "stage": "demo_attended" },
+      { "student_name": "Karthik S", "phone": "+91 99890 40005", "course": "JEE", "source": "Website", "stage": "admitted" }
+    ]
+  }
+}

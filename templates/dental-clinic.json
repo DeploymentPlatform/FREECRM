@@ -1,0 +1,174 @@
+{
+  "id": "dental-clinic",
+  "name": "Dental Clinic",
+  "description": "Track dental patients, treatment plans and appointments. Get automatic 6-month recall reminders so patients keep coming back.",
+  "category": "Healthcare",
+  "icon": "🦷",
+  "version": 1,
+  "currency": "INR",
+  "objects": [
+    {
+      "key": "treatment_plans",
+      "label": "Treatment plan",
+      "pluralLabel": "Treatment plans",
+      "icon": "🦷",
+      "primaryField": "title",
+      "fields": [
+        { "key": "title", "label": "Plan name", "type": "text", "required": true },
+        { "key": "patient", "label": "Patient", "type": "relation", "object": "patients", "required": true },
+        { "key": "treatment", "label": "Treatment", "type": "select", "options": ["Check-up and cleaning", "Filling", "Root canal", "Crown or bridge", "Extraction", "Braces / aligners", "Implant", "Teeth whitening", "Dentures", "Other"] },
+        { "key": "tooth", "label": "Tooth / area", "type": "text" },
+        { "key": "estimate", "label": "Estimated cost", "type": "currency" },
+        { "key": "amount_paid", "label": "Amount paid", "type": "currency" },
+        { "key": "dentist", "label": "Dentist", "type": "user" },
+        { "key": "start_date", "label": "Start date", "type": "date" },
+        { "key": "next_sitting", "label": "Next sitting date", "type": "date" },
+        { "key": "completed_on", "label": "Completed on", "type": "date" },
+        { "key": "stage", "label": "Stage", "type": "stage" },
+        { "key": "notes", "label": "Notes", "type": "textarea" }
+      ],
+      "pipeline": {
+        "stages": [
+          { "key": "enquiry", "label": "Enquiry", "color": "blue" },
+          { "key": "consultation", "label": "Consultation", "color": "teal" },
+          { "key": "plan_approved", "label": "Plan approved", "color": "purple" },
+          { "key": "in_treatment", "label": "In treatment", "color": "orange" },
+          { "key": "completed", "label": "Completed", "color": "green", "type": "won" },
+          { "key": "declined", "label": "Declined", "color": "red", "type": "lost" }
+        ]
+      },
+      "listColumns": ["title", "patient", "treatment", "estimate", "next_sitting", "stage"],
+      "cardFields": ["patient", "estimate"],
+      "defaultView": "kanban"
+    },
+    {
+      "key": "patients",
+      "label": "Patient",
+      "pluralLabel": "Patients",
+      "icon": "🧑",
+      "primaryField": "name",
+      "fields": [
+        { "key": "name", "label": "Name", "type": "text", "required": true },
+        { "key": "phone", "label": "Phone", "type": "phone", "required": true },
+        { "key": "email", "label": "Email", "type": "email" },
+        { "key": "date_of_birth", "label": "Date of birth", "type": "date" },
+        { "key": "source", "label": "How did they find us", "type": "select", "options": ["Walk-in", "Referral", "Google", "Facebook", "Instagram", "Dental camp", "Other"] },
+        { "key": "dental_concern", "label": "Main concern", "type": "text" },
+        { "key": "medical_history", "label": "Medical history / allergies", "type": "text" },
+        { "key": "last_visit", "label": "Last visit", "type": "date" },
+        { "key": "recall_date", "label": "Recall due date", "type": "date", "help": "Usually 6 months after the last cleaning." }
+      ],
+      "listColumns": ["name", "phone", "dental_concern", "last_visit", "recall_date"]
+    },
+    {
+      "key": "appointments",
+      "label": "Appointment",
+      "pluralLabel": "Appointments",
+      "icon": "📅",
+      "primaryField": "patient",
+      "fields": [
+        { "key": "patient", "label": "Patient", "type": "relation", "object": "patients", "required": true },
+        { "key": "plan", "label": "Treatment plan", "type": "relation", "object": "treatment_plans" },
+        { "key": "appointment_date", "label": "Appointment date", "type": "date", "required": true },
+        { "key": "time_slot", "label": "Time slot", "type": "select", "options": ["Morning", "Afternoon", "Evening"] },
+        { "key": "purpose", "label": "Purpose", "type": "select", "options": ["Consultation", "Treatment sitting", "Cleaning", "X-ray", "Review", "Emergency"], "default": "Consultation" },
+        { "key": "dentist", "label": "Dentist", "type": "user" },
+        { "key": "status", "label": "Status", "type": "select", "options": ["Scheduled", "Completed", "Cancelled", "No-show"], "default": "Scheduled" },
+        { "key": "notes", "label": "Notes", "type": "textarea" }
+      ],
+      "listColumns": ["patient", "plan", "appointment_date", "time_slot", "purpose", "status"]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "plan-new-enquiry",
+      "name": "Call every new enquiry within 1 hour",
+      "trigger": { "type": "record.created", "object": "treatment_plans" },
+      "conditions": [{ "field": "stage", "op": "eq", "value": "enquiry" }],
+      "actions": [
+        { "type": "create_task", "title": "Call about {{title}} and book a consultation", "dueIn": "1h", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "plan-approved",
+      "name": "Collect advance when the plan is approved",
+      "trigger": { "type": "stage.changed", "object": "treatment_plans", "to": "plan_approved" },
+      "actions": [
+        { "type": "create_task", "title": "Collect advance and fix first sitting for {{title}}", "description": "Estimate: {{estimate}}", "dueIn": "1d", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "plan-completed",
+      "name": "Schedule the 6-month recall after treatment is done",
+      "trigger": { "type": "stage.changed", "object": "treatment_plans", "to": "completed" },
+      "actions": [
+        { "type": "create_task", "title": "Ask {{patient}} for feedback and a Google review", "dueIn": "2d", "assignTo": "owner" },
+        { "type": "update_field", "field": "completed_on", "value": "{{today}}" },
+        { "type": "add_note", "text": "Treatment completed on {{today}}. Recall check-up due in 6 months." }
+      ]
+    },
+    {
+      "id": "sitting-reminder",
+      "name": "Remind patient one day before the next sitting",
+      "trigger": { "type": "date.reached", "object": "treatment_plans", "field": "next_sitting", "offsetDays": -1 },
+      "conditions": [{ "field": "stage", "op": "in", "value": ["plan_approved", "in_treatment"] }],
+      "actions": [
+        { "type": "create_task", "title": "Remind {{patient}} about tomorrow's sitting for {{title}}", "dueIn": "3h", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "appointment-reminder",
+      "name": "Remind patient one day before the appointment",
+      "trigger": { "type": "date.reached", "object": "appointments", "field": "appointment_date", "offsetDays": -1 },
+      "conditions": [{ "field": "status", "op": "eq", "value": "Scheduled" }],
+      "actions": [
+        { "type": "create_task", "title": "Confirm tomorrow's {{purpose}} with {{patient}} ({{time_slot}})", "dueIn": "3h", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "recall-six-months",
+      "name": "6-month recall check-up reminder",
+      "trigger": { "type": "date.reached", "object": "patients", "field": "recall_date", "offsetDays": 0 },
+      "actions": [
+        { "type": "create_task", "title": "Recall: call {{name}} for the 6-month check-up and cleaning", "dueIn": "1d", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "patient-birthday",
+      "name": "Birthday wish for patients",
+      "trigger": { "type": "date.reached", "object": "patients", "field": "date_of_birth", "offsetDays": 0, "yearly": true },
+      "actions": [
+        { "type": "create_task", "title": "Send birthday wishes to {{name}}", "dueIn": "4h", "assignTo": "owner" }
+      ]
+    }
+  ],
+  "dashboard": [
+    { "type": "count", "label": "Open treatment plans", "object": "treatment_plans", "filter": [{ "field": "stage", "op": "not_in", "value": ["completed", "declined"] }] },
+    { "type": "sum", "label": "Pipeline value", "object": "treatment_plans", "field": "estimate", "filter": [{ "field": "stage", "op": "not_in", "value": ["completed", "declined"] }] },
+    { "type": "sum", "label": "Amount collected", "object": "treatment_plans", "field": "amount_paid" },
+    { "type": "count", "label": "Upcoming appointments", "object": "appointments", "filter": [{ "field": "status", "op": "eq", "value": "Scheduled" }, { "field": "appointment_date", "op": "gte", "value": "{{today}}" }] },
+    { "type": "by_stage", "label": "Plans by stage", "object": "treatment_plans", "field": "estimate" },
+    { "type": "group", "label": "Plans by treatment", "object": "treatment_plans", "field": "treatment" }
+  ],
+  "sampleData": {
+    "patients": [
+      { "_ref": "p1", "name": "Rohit Malhotra", "phone": "+91 98100 20001", "date_of_birth": "1988-12-05", "source": "Google", "dental_concern": "Tooth pain", "last_visit": "2026-11-25" },
+      { "_ref": "p2", "name": "Kavya Reddy", "phone": "+91 98100 20002", "date_of_birth": "1999-04-21", "source": "Instagram", "dental_concern": "Crooked teeth", "last_visit": "2026-11-18" },
+      { "_ref": "p3", "name": "Harpreet Singh", "phone": "+91 98100 20003", "source": "Referral", "dental_concern": "Regular cleaning", "last_visit": "2026-06-02", "recall_date": "2026-12-02" },
+      { "_ref": "p4", "name": "Meena Pillai", "phone": "+91 98100 20004", "date_of_birth": "1962-09-14", "source": "Walk-in", "dental_concern": "Missing teeth", "medical_history": "Diabetic" }
+    ],
+    "treatment_plans": [
+      { "_ref": "t1", "title": "Root canal - lower molar", "patient": "@p1", "treatment": "Root canal", "tooth": "46", "estimate": 9000, "amount_paid": 3000, "start_date": "2026-11-25", "next_sitting": "2026-12-03", "stage": "in_treatment" },
+      { "_ref": "t2", "title": "Aligners - Kavya", "patient": "@p2", "treatment": "Braces / aligners", "estimate": 85000, "amount_paid": 20000, "start_date": "2026-11-18", "next_sitting": "2026-12-18", "stage": "plan_approved" },
+      { "_ref": "t3", "title": "Dentures - Meena", "patient": "@p4", "treatment": "Dentures", "estimate": 32000, "stage": "consultation" },
+      { "_ref": "t4", "title": "Cleaning - Harpreet", "patient": "@p3", "treatment": "Check-up and cleaning", "estimate": 1500, "amount_paid": 1500, "start_date": "2026-06-02", "completed_on": "2026-06-02", "stage": "completed" },
+      { "title": "Whitening enquiry", "patient": "@p2", "treatment": "Teeth whitening", "estimate": 8000, "stage": "enquiry" }
+    ],
+    "appointments": [
+      { "patient": "@p1", "plan": "@t1", "appointment_date": "2026-12-03", "time_slot": "Morning", "purpose": "Treatment sitting", "status": "Scheduled" },
+      { "patient": "@p4", "plan": "@t3", "appointment_date": "2026-12-01", "time_slot": "Afternoon", "purpose": "Consultation", "status": "Scheduled" },
+      { "patient": "@p1", "plan": "@t1", "appointment_date": "2026-11-25", "time_slot": "Evening", "purpose": "Treatment sitting", "status": "Completed" },
+      { "patient": "@p3", "appointment_date": "2026-12-09", "time_slot": "Evening", "purpose": "Cleaning", "status": "Scheduled" }
+    ]
+  }
+}

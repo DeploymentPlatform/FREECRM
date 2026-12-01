@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Test (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - name: Check all industry templates
+        run: npm run validate-templates
+      - name: Check the 365 roadmap is up to date
+        run: |
+          npm run roadmap
+          if ! git diff --quiet -- docs/ROADMAP-365.md; then
+            echo "::error file=docs/ROADMAP-365.md::The roadmap is out of date. Run 'npm run roadmap' and commit docs/ROADMAP-365.md."
+            git diff -- docs/ROADMAP-365.md | head -40
+            exit 1
+          fi
+      - name: API tests
+        run: npm test
+      - name: Build the web app
+        run: npm run build
+
+  docker:
+    name: Docker image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build image
+        run: docker build -t sahaya-crm:ci .
+      - name: Start and check it answers
+        run: |
+          docker run -d --name crm -p 3000:3000 sahaya-crm:ci
+          for i in $(seq 1 30); do
+            if curl -fs http://localhost:3000/api/health; then break; fi
+            sleep 1
+          done
+          curl -fs http://localhost:3000/api/health
+          curl -fs http://localhost:3000/api/setup/status
+          curl -fs http://localhost:3000/ | grep -q 'id="root"'
+      - name: Show logs
+        if: always()
+        run: docker logs crm || true

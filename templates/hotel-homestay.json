@@ -1,0 +1,190 @@
+{
+  "id": "hotel-homestay",
+  "name": "Hotel / Homestay",
+  "description": "Turn booking enquiries into confirmed stays, remind guests before arrival and ask for reviews after checkout.",
+  "category": "Food & Hospitality",
+  "icon": "🏨",
+  "version": 1,
+  "currency": "INR",
+  "objects": [
+    {
+      "key": "enquiries",
+      "label": "Booking enquiry",
+      "pluralLabel": "Booking enquiries",
+      "icon": "📞",
+      "primaryField": "name",
+      "fields": [
+        { "key": "name", "label": "Guest name", "type": "text", "required": true },
+        { "key": "phone", "label": "Phone", "type": "phone", "required": true },
+        { "key": "email", "label": "Email", "type": "email" },
+        { "key": "check_in", "label": "Wants to check in", "type": "date" },
+        { "key": "check_out", "label": "Wants to check out", "type": "date" },
+        { "key": "guests", "label": "Number of guests", "type": "number" },
+        { "key": "room_type", "label": "Room type", "type": "select", "options": ["Standard", "Deluxe", "Family room", "Suite", "Entire homestay"] },
+        { "key": "budget", "label": "Budget per night", "type": "currency" },
+        { "key": "source", "label": "Source", "type": "select", "options": ["Phone call", "WhatsApp", "Website", "MakeMyTrip", "Booking.com", "Airbnb", "Instagram", "Walk-in", "Repeat guest"] },
+        { "key": "quoted_amount", "label": "Quoted amount", "type": "currency" },
+        { "key": "next_follow_up", "label": "Next follow-up", "type": "date" },
+        { "key": "stage", "label": "Stage", "type": "stage" },
+        { "key": "notes", "label": "Notes", "type": "textarea" }
+      ],
+      "pipeline": {
+        "stages": [
+          { "key": "new", "label": "New enquiry", "color": "blue" },
+          { "key": "quoted", "label": "Rates shared", "color": "teal" },
+          { "key": "negotiation", "label": "Negotiation", "color": "purple" },
+          { "key": "advance_pending", "label": "Awaiting advance", "color": "orange" },
+          { "key": "confirmed", "label": "Booking confirmed", "color": "green", "type": "won" },
+          { "key": "lost", "label": "Lost", "color": "red", "type": "lost" }
+        ]
+      },
+      "listColumns": ["name", "phone", "check_in", "check_out", "room_type", "quoted_amount", "stage"],
+      "cardFields": ["check_in", "room_type"],
+      "defaultView": "kanban"
+    },
+    {
+      "key": "guests",
+      "label": "Guest",
+      "pluralLabel": "Guests",
+      "icon": "🧳",
+      "primaryField": "name",
+      "fields": [
+        { "key": "name", "label": "Name", "type": "text", "required": true },
+        { "key": "phone", "label": "Phone", "type": "phone", "required": true },
+        { "key": "email", "label": "Email", "type": "email" },
+        { "key": "city", "label": "City", "type": "text" },
+        { "key": "id_type", "label": "ID type", "type": "select", "options": ["Aadhaar", "Passport", "Driving licence", "Voter ID"] },
+        { "key": "date_of_birth", "label": "Date of birth", "type": "date" },
+        { "key": "preferences", "label": "Preferences", "type": "text", "help": "Food, room, special needs" },
+        { "key": "total_stays", "label": "Number of stays", "type": "number" },
+        { "key": "vip", "label": "VIP / repeat guest", "type": "checkbox" }
+      ],
+      "listColumns": ["name", "phone", "city", "total_stays", "vip"]
+    },
+    {
+      "key": "bookings",
+      "label": "Booking",
+      "pluralLabel": "Bookings",
+      "icon": "🛏️",
+      "primaryField": "booking_ref",
+      "fields": [
+        { "key": "booking_ref", "label": "Booking reference", "type": "text", "required": true },
+        { "key": "guest", "label": "Guest", "type": "relation", "object": "guests", "required": true },
+        { "key": "room", "label": "Room", "type": "text" },
+        { "key": "room_type", "label": "Room type", "type": "select", "options": ["Standard", "Deluxe", "Family room", "Suite", "Entire homestay"] },
+        { "key": "check_in", "label": "Check-in date", "type": "date", "required": true },
+        { "key": "check_out", "label": "Check-out date", "type": "date", "required": true },
+        { "key": "guests_count", "label": "Number of guests", "type": "number" },
+        { "key": "total_amount", "label": "Total amount", "type": "currency" },
+        { "key": "advance_paid", "label": "Advance paid", "type": "currency" },
+        { "key": "meal_plan", "label": "Meal plan", "type": "select", "options": ["Room only", "Breakfast", "Breakfast and dinner", "All meals"] },
+        { "key": "source", "label": "Booked through", "type": "select", "options": ["Direct", "MakeMyTrip", "Booking.com", "Airbnb", "Agoda", "Travel agent"] },
+        { "key": "status", "label": "Status", "type": "select", "options": ["Confirmed", "Checked in", "Checked out", "Cancelled", "No-show"], "default": "Confirmed" },
+        { "key": "review_rating", "label": "Review rating", "type": "select", "options": ["5 stars", "4 stars", "3 stars", "2 stars", "1 star"] },
+        { "key": "special_requests", "label": "Special requests", "type": "textarea" }
+      ],
+      "listColumns": ["booking_ref", "guest", "room", "check_in", "check_out", "total_amount", "status"]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "enquiry-reply",
+      "name": "Reply to every new enquiry within 30 minutes",
+      "trigger": { "type": "record.created", "object": "enquiries" },
+      "actions": [
+        { "type": "create_task", "title": "Reply to {{name}} ({{phone}}): rates for {{room_type}} from {{check_in}} to {{check_out}}", "description": "Guests: {{guests}}. Source: {{source}}.", "dueIn": "30m", "assignTo": "owner" },
+        { "type": "update_field", "field": "next_follow_up", "value": "{{today+1}}" }
+      ]
+    },
+    {
+      "id": "quoted-follow-up",
+      "name": "Follow up after sharing rates",
+      "trigger": { "type": "stage.changed", "object": "enquiries", "to": "quoted" },
+      "actions": [
+        { "type": "create_task", "title": "Ask {{name}} if they want to confirm the stay", "dueIn": "1d", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "advance-chase",
+      "name": "Collect advance to hold the room",
+      "trigger": { "type": "stage.changed", "object": "enquiries", "to": "advance_pending" },
+      "actions": [
+        { "type": "create_task", "title": "Share payment details and collect advance from {{name}}", "dueIn": "4h", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "enquiry-follow-up-due",
+      "name": "Follow-up reminder on the day",
+      "trigger": { "type": "date.reached", "object": "enquiries", "field": "next_follow_up", "offsetDays": 0 },
+      "conditions": [{ "field": "stage", "op": "not_in", "value": ["confirmed", "lost"] }],
+      "actions": [
+        { "type": "create_task", "title": "Follow up with {{name}} about the stay from {{check_in}}", "dueIn": "4h", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "pre-arrival",
+      "name": "Pre-arrival message 2 days before check-in",
+      "trigger": { "type": "date.reached", "object": "bookings", "field": "check_in", "offsetDays": -2 },
+      "conditions": [{ "field": "status", "op": "eq", "value": "Confirmed" }],
+      "actions": [
+        { "type": "create_task", "title": "Send location, check-in time and ID instructions to {{guest}}. Ask for arrival time", "dueIn": "1d", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "arrival-prep",
+      "name": "Prepare the room on the day before arrival",
+      "trigger": { "type": "date.reached", "object": "bookings", "field": "check_in", "offsetDays": -1 },
+      "conditions": [{ "field": "status", "op": "eq", "value": "Confirmed" }],
+      "actions": [
+        { "type": "create_task", "title": "Get room {{room}} ready for {{guest}}. Note: {{special_requests}}", "dueIn": "6h", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "checkout-day",
+      "name": "Settle the bill on checkout day",
+      "trigger": { "type": "date.reached", "object": "bookings", "field": "check_out", "offsetDays": 0 },
+      "conditions": [{ "field": "status", "op": "eq", "value": "Checked in" }],
+      "actions": [
+        { "type": "create_task", "title": "Settle final bill and collect room keys from {{guest}}", "dueIn": "3h", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "review-request",
+      "name": "Ask for a review the day after checkout",
+      "trigger": { "type": "date.reached", "object": "bookings", "field": "check_out", "offsetDays": 1 },
+      "conditions": [{ "field": "status", "op": "neq", "value": "Cancelled" }],
+      "actions": [
+        { "type": "create_task", "title": "Thank {{guest}} and request a Google / Tripadvisor review", "dueIn": "1d", "assignTo": "owner" }
+      ]
+    }
+  ],
+  "dashboard": [
+    { "type": "count", "label": "Open enquiries", "object": "enquiries", "filter": [{ "field": "stage", "op": "not_in", "value": ["confirmed", "lost"] }] },
+    { "type": "count", "label": "Upcoming check-ins", "object": "bookings", "filter": [{ "field": "status", "op": "eq", "value": "Confirmed" }, { "field": "check_in", "op": "gte", "value": "{{today}}" }] },
+    { "type": "sum", "label": "Booking revenue", "object": "bookings", "field": "total_amount", "filter": [{ "field": "status", "op": "neq", "value": "Cancelled" }] },
+    { "type": "sum", "label": "Advance received", "object": "bookings", "field": "advance_paid" },
+    { "type": "by_stage", "label": "Enquiries by stage", "object": "enquiries", "field": "quoted_amount" },
+    { "type": "group", "label": "Bookings by source", "object": "bookings", "field": "source" }
+  ],
+  "sampleData": {
+    "guests": [
+      { "_ref": "g1", "name": "Anand Krishnan", "phone": "+91 99620 11001", "city": "Chennai", "id_type": "Aadhaar", "date_of_birth": "1980-12-15", "total_stays": 3, "vip": true },
+      { "_ref": "g2", "name": "Priyanka Sethi", "phone": "+91 99620 11002", "city": "Delhi", "id_type": "Passport", "preferences": "Vegetarian, quiet room", "total_stays": 1, "vip": false },
+      { "_ref": "g3", "name": "Mathew Thomas", "phone": "+91 99620 11003", "city": "Kochi", "id_type": "Driving licence", "total_stays": 1, "vip": false },
+      { "_ref": "g4", "name": "Shalini Bose", "phone": "+91 99620 11004", "city": "Kolkata", "id_type": "Aadhaar", "total_stays": 2, "vip": false }
+    ],
+    "bookings": [
+      { "booking_ref": "BK-2611", "guest": "@g1", "room": "Suite 1", "room_type": "Suite", "check_in": "2026-12-02", "check_out": "2026-12-05", "guests_count": 2, "total_amount": 24000, "advance_paid": 8000, "meal_plan": "Breakfast", "source": "Direct", "status": "Confirmed", "special_requests": "Late check-in around 10 PM" },
+      { "booking_ref": "BK-2612", "guest": "@g2", "room": "Deluxe 3", "room_type": "Deluxe", "check_in": "2026-11-28", "check_out": "2026-11-30", "guests_count": 2, "total_amount": 9000, "advance_paid": 3000, "meal_plan": "Breakfast and dinner", "source": "MakeMyTrip", "status": "Checked in" },
+      { "booking_ref": "BK-2613", "guest": "@g3", "room": "Family 2", "room_type": "Family room", "check_in": "2026-11-22", "check_out": "2026-11-25", "guests_count": 4, "total_amount": 15000, "advance_paid": 15000, "meal_plan": "All meals", "source": "Booking.com", "status": "Checked out", "review_rating": "5 stars" },
+      { "booking_ref": "BK-2614", "guest": "@g4", "room": "Entire homestay", "room_type": "Entire homestay", "check_in": "2026-12-20", "check_out": "2026-12-27", "guests_count": 8, "total_amount": 98000, "advance_paid": 30000, "meal_plan": "All meals", "source": "Airbnb", "status": "Confirmed" }
+    ],
+    "enquiries": [
+      { "name": "Rakesh Tiwari", "phone": "+91 99620 22001", "check_in": "2026-12-24", "check_out": "2026-12-28", "guests": 5, "room_type": "Family room", "budget": 6000, "source": "WhatsApp", "stage": "new" },
+      { "name": "Isha Patel", "phone": "+91 99620 22002", "check_in": "2026-12-10", "check_out": "2026-12-12", "guests": 2, "room_type": "Deluxe", "budget": 4500, "source": "Instagram", "quoted_amount": 9000, "next_follow_up": "2026-12-01", "stage": "quoted" },
+      { "name": "Vinod Nambiar", "phone": "+91 99620 22003", "check_in": "2026-12-31", "check_out": "2027-01-02", "guests": 6, "room_type": "Entire homestay", "budget": 15000, "source": "Repeat guest", "quoted_amount": 32000, "stage": "negotiation" },
+      { "name": "Anita Dsouza", "phone": "+91 99620 22004", "check_in": "2026-12-15", "check_out": "2026-12-17", "guests": 2, "room_type": "Suite", "source": "Website", "quoted_amount": 16000, "stage": "advance_pending" },
+      { "name": "Sameer Joshi", "phone": "+91 99620 22005", "check_in": "2026-12-05", "check_out": "2026-12-06", "guests": 2, "room_type": "Standard", "source": "Phone call", "stage": "lost" }
+    ]
+  }
+}

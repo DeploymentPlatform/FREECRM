@@ -1,0 +1,166 @@
+{
+  "id": "restaurant-catering",
+  "name": "Restaurant Catering & Party Orders",
+  "description": "Handle party and catering enquiries from first call to event day. Send menus, collect advance, track events and ask for feedback.",
+  "category": "Food & Hospitality",
+  "icon": "🍽️",
+  "version": 1,
+  "currency": "INR",
+  "objects": [
+    {
+      "key": "enquiries",
+      "label": "Catering enquiry",
+      "pluralLabel": "Catering enquiries",
+      "icon": "📞",
+      "primaryField": "name",
+      "fields": [
+        { "key": "name", "label": "Customer name", "type": "text", "required": true },
+        { "key": "phone", "label": "Phone", "type": "phone", "required": true },
+        { "key": "email", "label": "Email", "type": "email" },
+        { "key": "event_type", "label": "Event type", "type": "select", "options": ["Birthday party", "Wedding", "Engagement", "Corporate lunch", "Anniversary", "Kitty party", "Festival / puja", "Other"] },
+        { "key": "event_date", "label": "Event date", "type": "date" },
+        { "key": "guests", "label": "Number of guests", "type": "number" },
+        { "key": "package", "label": "Menu / package", "type": "select", "options": ["Veg basic", "Veg premium", "Non-veg basic", "Non-veg premium", "Live counters", "Custom menu"] },
+        { "key": "venue", "label": "Venue", "type": "text" },
+        { "key": "budget", "label": "Budget", "type": "currency" },
+        { "key": "quote_amount", "label": "Quote amount", "type": "currency" },
+        { "key": "advance_paid", "label": "Advance paid", "type": "currency" },
+        { "key": "source", "label": "Source", "type": "select", "options": ["Phone call", "Walk-in", "Referral", "Instagram", "Justdial", "Website", "Repeat customer"] },
+        { "key": "next_follow_up", "label": "Next follow-up", "type": "date" },
+        { "key": "stage", "label": "Stage", "type": "stage" },
+        { "key": "notes", "label": "Special requests", "type": "textarea" }
+      ],
+      "pipeline": {
+        "stages": [
+          { "key": "new", "label": "New enquiry", "color": "blue" },
+          { "key": "menu_sent", "label": "Menu sent", "color": "teal" },
+          { "key": "tasting", "label": "Tasting / discussion", "color": "purple" },
+          { "key": "advance_paid", "label": "Advance paid", "color": "orange" },
+          { "key": "event_done", "label": "Event done", "color": "green", "type": "won" },
+          { "key": "lost", "label": "Lost", "color": "red", "type": "lost" }
+        ]
+      },
+      "listColumns": ["name", "phone", "event_type", "event_date", "guests", "quote_amount", "stage"],
+      "cardFields": ["event_type", "event_date", "guests"],
+      "defaultView": "kanban"
+    },
+    {
+      "key": "events",
+      "label": "Event",
+      "pluralLabel": "Events",
+      "icon": "🎉",
+      "primaryField": "title",
+      "fields": [
+        { "key": "title", "label": "Event name", "type": "text", "required": true },
+        { "key": "enquiry", "label": "Customer enquiry", "type": "relation", "object": "enquiries" },
+        { "key": "event_date", "label": "Event date", "type": "date", "required": true },
+        { "key": "event_time", "label": "Serving time", "type": "select", "options": ["Breakfast", "Lunch", "High tea", "Dinner"] },
+        { "key": "package", "label": "Menu / package", "type": "select", "options": ["Veg basic", "Veg premium", "Non-veg basic", "Non-veg premium", "Live counters", "Custom menu"] },
+        { "key": "guests", "label": "Confirmed guests", "type": "number" },
+        { "key": "venue", "label": "Venue", "type": "text" },
+        { "key": "total_amount", "label": "Total amount", "type": "currency" },
+        { "key": "balance_due", "label": "Balance due", "type": "currency" },
+        { "key": "balance_due_date", "label": "Balance due date", "type": "date" },
+        { "key": "status", "label": "Status", "type": "select", "options": ["Confirmed", "Preparing", "Delivered", "Cancelled"], "default": "Confirmed" },
+        { "key": "feedback_rating", "label": "Customer rating", "type": "select", "options": ["5 - Excellent", "4 - Good", "3 - Average", "2 - Poor", "1 - Very poor"] },
+        { "key": "feedback", "label": "Feedback", "type": "textarea" }
+      ],
+      "listColumns": ["title", "event_date", "event_time", "guests", "total_amount", "balance_due", "status"]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "enquiry-call",
+      "name": "Call every new enquiry within 1 hour",
+      "trigger": { "type": "record.created", "object": "enquiries" },
+      "actions": [
+        { "type": "create_task", "title": "Call {{name}} ({{phone}}) about {{event_type}} for {{guests}} guests", "description": "Event date: {{event_date}}. Venue: {{venue}}. Ask about veg or non-veg.", "dueIn": "1h", "assignTo": "owner" },
+        { "type": "update_field", "field": "next_follow_up", "value": "{{today+2}}" }
+      ]
+    },
+    {
+      "id": "menu-sent",
+      "name": "Follow up after sending the menu",
+      "trigger": { "type": "stage.changed", "object": "enquiries", "to": "menu_sent" },
+      "actions": [
+        { "type": "create_task", "title": "Ask {{name}} if they liked the menu and quote for {{event_type}}", "dueIn": "1d", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "advance-paid",
+      "name": "Confirm the booking after advance is paid",
+      "trigger": { "type": "stage.changed", "object": "enquiries", "to": "advance_paid" },
+      "actions": [
+        { "type": "create_task", "title": "Create event, give receipt and block {{event_date}} for {{name}}", "dueIn": "4h", "assignTo": "owner" },
+        { "type": "add_note", "text": "Advance received on {{today}}. Final guest count to be confirmed 3 days before the event." }
+      ]
+    },
+    {
+      "id": "final-count",
+      "name": "Confirm final guest count 3 days before the event",
+      "trigger": { "type": "date.reached", "object": "events", "field": "event_date", "offsetDays": -3 },
+      "conditions": [{ "field": "status", "op": "eq", "value": "Confirmed" }],
+      "actions": [
+        { "type": "create_task", "title": "Confirm final guest count and menu for {{title}}", "dueIn": "1d", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "event-eve",
+      "name": "Event preparation check the day before",
+      "trigger": { "type": "date.reached", "object": "events", "field": "event_date", "offsetDays": -1 },
+      "conditions": [{ "field": "status", "op": "neq", "value": "Cancelled" }],
+      "actions": [
+        { "type": "create_task", "title": "Check raw material, staff and delivery for {{title}} tomorrow at {{venue}}", "dueIn": "4h", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "balance-due",
+      "name": "Collect balance payment",
+      "trigger": { "type": "date.reached", "object": "events", "field": "balance_due_date", "offsetDays": 0 },
+      "conditions": [{ "field": "balance_due", "op": "gt", "value": 0 }],
+      "actions": [
+        { "type": "create_task", "title": "Collect balance {{balance_due}} for {{title}}", "dueIn": "4h", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "feedback-after-event",
+      "name": "Ask for feedback the day after the event",
+      "trigger": { "type": "date.reached", "object": "events", "field": "event_date", "offsetDays": 1 },
+      "conditions": [{ "field": "status", "op": "neq", "value": "Cancelled" }],
+      "actions": [
+        { "type": "create_task", "title": "Call for feedback on {{title}} and ask for a Google review", "dueIn": "1d", "assignTo": "owner" }
+      ]
+    },
+    {
+      "id": "enquiry-follow-up-due",
+      "name": "Follow-up reminder on the day",
+      "trigger": { "type": "date.reached", "object": "enquiries", "field": "next_follow_up", "offsetDays": 0 },
+      "conditions": [{ "field": "stage", "op": "not_in", "value": ["event_done", "lost"] }],
+      "actions": [
+        { "type": "create_task", "title": "Follow up with {{name}} about the {{event_type}} order", "dueIn": "4h", "assignTo": "owner" }
+      ]
+    }
+  ],
+  "dashboard": [
+    { "type": "count", "label": "Open enquiries", "object": "enquiries", "filter": [{ "field": "stage", "op": "not_in", "value": ["event_done", "lost"] }] },
+    { "type": "sum", "label": "Quotes in progress", "object": "enquiries", "field": "quote_amount", "filter": [{ "field": "stage", "op": "not_in", "value": ["event_done", "lost"] }] },
+    { "type": "count", "label": "Upcoming events", "object": "events", "filter": [{ "field": "status", "op": "in", "value": ["Confirmed", "Preparing"] }, { "field": "event_date", "op": "gte", "value": "{{today}}" }] },
+    { "type": "sum", "label": "Balance to collect", "object": "events", "field": "balance_due" },
+    { "type": "by_stage", "label": "Enquiries by stage", "object": "enquiries", "field": "quote_amount" },
+    { "type": "group", "label": "Enquiries by event type", "object": "enquiries", "field": "event_type" }
+  ],
+  "sampleData": {
+    "enquiries": [
+      { "_ref": "q1", "name": "Sunil Agarwal", "phone": "+91 98230 90001", "event_type": "Wedding", "event_date": "2026-12-12", "guests": 300, "package": "Veg premium", "venue": "Lotus Banquet", "budget": 450000, "quote_amount": 420000, "advance_paid": 100000, "source": "Referral", "stage": "advance_paid" },
+      { "_ref": "q2", "name": "Pooja Malhotra", "phone": "+91 98230 90002", "event_type": "Birthday party", "event_date": "2026-12-06", "guests": 40, "package": "Non-veg basic", "venue": "Home, Sector 14", "budget": 30000, "quote_amount": 28000, "source": "Instagram", "next_follow_up": "2026-12-01", "stage": "menu_sent" },
+      { "_ref": "q3", "name": "TechNova Pvt Ltd", "phone": "+91 98230 90003", "event_type": "Corporate lunch", "event_date": "2026-12-18", "guests": 120, "package": "Veg basic", "venue": "Office cafeteria", "budget": 60000, "source": "Justdial", "stage": "tasting", "next_follow_up": "2026-12-03" },
+      { "name": "Iqbal Hussain", "phone": "+91 98230 90004", "event_type": "Engagement", "event_date": "2026-12-27", "guests": 150, "package": "Live counters", "source": "Walk-in", "stage": "new" },
+      { "_ref": "q5", "name": "Geeta Rao", "phone": "+91 98230 90005", "event_type": "Anniversary", "event_date": "2026-11-28", "guests": 60, "package": "Veg premium", "quote_amount": 54000, "advance_paid": 20000, "source": "Repeat customer", "stage": "event_done" }
+    ],
+    "events": [
+      { "title": "Agarwal wedding reception", "enquiry": "@q1", "event_date": "2026-12-12", "event_time": "Dinner", "package": "Veg premium", "guests": 300, "venue": "Lotus Banquet", "total_amount": 420000, "balance_due": 320000, "balance_due_date": "2026-12-10", "status": "Confirmed" },
+      { "title": "Rao 25th anniversary", "enquiry": "@q5", "event_date": "2026-11-28", "event_time": "Dinner", "package": "Veg premium", "guests": 60, "venue": "Hotel Residency", "total_amount": 54000, "balance_due": 0, "status": "Delivered", "feedback_rating": "5 - Excellent", "feedback": "Food was great, live chaat was a hit." },
+      { "title": "Kapoor kitty party", "event_date": "2026-12-04", "event_time": "High tea", "package": "Veg basic", "guests": 25, "venue": "Kapoor residence", "total_amount": 12500, "balance_due": 7500, "balance_due_date": "2026-12-04", "status": "Preparing" }
+    ]
+  }
+}
