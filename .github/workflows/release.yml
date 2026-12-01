@@ -17,7 +17,7 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Set up multi-platform builds
         run: |
           docker run --privileged --rm tonistiigi/binfmt --install arm64
